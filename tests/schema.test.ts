@@ -40,7 +40,9 @@ ok(Number(m.used) === 120.5, 'everyday questions sit outside the allowance')
 await q(`select public.ai_spend('pack', 'claude-opus-5-5', 700)`)
 ok(/ai_daily_credits/.test(await err(`select public.ai_check('boq')`)), 'past the day’s 800 credits: heavy reads refused')
 ok((await chk('ask')).lane === 'normal', 'but everyday questions still go')
-// monthly allowance: move today's spend to earlier this month, so the daily guard isn't what stops it
+// monthly allowance: lift the daily guard so it isn't what stops it (moving today's spend to "earlier this
+// month" can't work on the 1st, when the month's first hour is today)
+await q(`update public.plan_limits set daily_credits = 1000000`)
 await q(`update public.ai_ledger set at = date_trunc('month', now()) + interval '1 hour' where kind <> 'ask'`)
 await q(`select public.ai_spend('vo', 'claude-sonnet-5', 3200)`)
 await q(`update public.ai_ledger set at = date_trunc('month', now()) + interval '1 hour'`)
