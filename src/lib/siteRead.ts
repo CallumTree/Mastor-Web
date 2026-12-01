@@ -12,7 +12,8 @@
  *  - anything said to be from the words must quote them exactly, or it's dropped.
  * What's left from a photo alone (extra work spotted, a site note) is kept, marked for a look.
  */
-import type { DiaryEntry, ScopeItem, SiteSuggestion, Variation } from './types'
+import type { DiaryEntry, RateBook, RateItem, ScopeItem, SiteSuggestion, Variation } from './types'
+import { bestBook, normUnit } from './ratecheck'
 import { authHeader } from './supabase'
 import { uid } from './db'
 
@@ -195,4 +196,38 @@ export function voFromSuggestion(s: SiteSuggestion, e: DiaryEntry, jobId: string
     reason: `From site ${e.date}${s.quote ? `: “${s.quote}”` : ' (photo)'}`, clientRef: '', status: 'Identified',
     photoIds: e.type === 'photo' && e.mediaId ? [e.mediaId] : [], dateRaised: Date.now(), valuationId: null,
   }
+}
+
+/**
+ * Price a VO raised from site by its SoR code, deterministically: the AI only names the code, the rate
+ * comes from what's printed or already agreed, never from the AI. In order:
+ *  1. this job's own priced scope lines with that code (the contract rate) — only if they all agree;
+ *  2. the job's schedule of rates (the book holding most of its codes), else the one book that has the code.
+ * Anything ambiguous — no code, rates that disagree, the code in several books at different rates, or a
+ * quantity said in a different unit from the one the rate is for — leaves it unpriced for a person.
+ * Rates are base rates, before the job's uplifts, like every other line.
+ */
+export function priceFromSor(vo: Variation, ctx: { scope: ScopeItem[]; books: RateBook[]; items: RateItem[] }): Variation {
+  const code = vo.code?.trim().toUpperCase()
+  if (!code || vo.rate != null) return vo
+  const unitOk = (u: string) => !vo.unit?.trim() || !u.trim() || normUnit(vo.unit) === normUnit(u)
+  const bind = (rate: number, unit: string, from: string): Variation =>
+    unitOk(unit) ? { ...vo, rate, unit: vo.unit?.trim() || unit, rateBook: from } : vo
+
+  const lines = ctx.scope.filter(i => i.jobId === vo.jobId && i.code.trim().toUpperCase() === code && i.rate != null)
+  if (lines.length) {
+    const r = lines[0].rate!
+    if (lines.every(i => Math.abs(i.rate! - r) < 0.005 && normUnit(i.unit) === normUnit(lines[0].unit))) return bind(r, lines[0].unit, 'This job’s contract rate')
+    return vo
+  }
+  const hits = ctx.items.filter(i => i.code.trim().toUpperCase() === code)
+  if (!hits.length) return vo
+  const jobLines = ctx.scope.filter(i => i.jobId === vo.jobId).map(i => ({ id: i.id, code: i.code, description: i.description, qty: i.qty, unit: i.unit, rate: i.rate }))
+  const book = bestBook(jobLines, ctx.books, ctx.items)
+  const own = book && hits.find(i => i.bookId === book.id)
+  if (own) return bind(own.rate, own.unit, book!.name)
+  if (hits.every(i => Math.abs(i.rate - hits[0].rate) < 0.005 && normUnit(i.unit) === normUnit(hits[0].unit))) {
+    return bind(hits[0].rate, hits[0].unit, ctx.books.find(b => b.id === hits[0].bookId)?.name ?? 'Schedule of rates')
+  }
+  return vo
 }

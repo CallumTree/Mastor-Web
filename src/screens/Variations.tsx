@@ -181,7 +181,7 @@ export function VoRow({ v, vals, idx, onToggle, onEdit, value }: { v: Variation;
         </div>
         <div className="clamp2" style={{ fontWeight: 500, marginTop: 2 }}>{v.description}</div>
         <div className="hint">
-          {figs(v.qty != null ? `${qtyText(v.qty)} ${v.unit}` : 'not measured')}{figs(m && v.rate == null ? ' · unpriced' : '')}
+          {figs(v.qty != null ? `${qtyText(v.qty)} ${v.unit}` : 'not measured')}{figs(m && v.rate == null ? ' · unpriced' : '')}{m && v.rate != null && v.rateBook ? ` · rate from ${v.rateBook}` : ''}
           {v.clientRef ? <> · client ref <span className="mono">{v.clientRef}</span></> : ''}{evidence ? ` · ${evidence}` : ''}
         </div>
         <div className="vo-status">{/* the office reads where it stands from its court line; operatives from the stage */}

@@ -2,8 +2,8 @@
 import 'fake-indexeddb/auto'
 import read from '../api/read-site.js'
 import { encodeWav } from '../src/lib/voice'
-import { buildRequest, verifySuggestions, voFromSuggestion, unread, openSuggestions, decide, dueToRead, collectSite, STALE_MS, type PendingRead } from '../src/lib/siteRead'
-import type { DiaryEntry, ScopeItem } from '../src/lib/types'
+import { buildRequest, verifySuggestions, voFromSuggestion, priceFromSor, unread, openSuggestions, decide, dueToRead, collectSite, STALE_MS, type PendingRead } from '../src/lib/siteRead'
+import type { DiaryEntry, RateBook, RateItem, ScopeItem, Variation } from '../src/lib/types'
 let pass = 0, fail = 0
 const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m) }
 
@@ -177,6 +177,34 @@ ok(got.state === 'stop' && /expired/.test((got as { error: string }).error), 'si
 reply = { status: 502, body: { error: 'Could not reach the AI service.' } }
 got = await collectSite(pend, sent, scope)
 ok(got.state === 'waiting', 'no answer from the server: try again later')
+
+// ---- a VO from site is priced from the SoR by its code, never by the AI, and only when there's one answer
+{
+  const vo = (o: Partial<Variation> = {}): Variation => ({ id: 'x', jobId: 'j', number: 1, description: 'Renew lintel', room: '', qty: 2, unit: 'NR', rate: null, code: 'LI010', reason: '', clientRef: '', status: 'Identified', photoIds: [], dateRaised: 0, ...o })
+  const line = (o: Partial<ScopeItem>): ScopeItem => ({ id: 'l' + Math.random(), jobId: 'j', code: 'K100', description: 'kitchen', room: '', qty: 1, unit: 'NO', rate: 50, valuationId: null, order: 0, createdAt: 0, ...o } as ScopeItem)
+  const book = (id: string, name: string): RateBook => ({ id, name } as RateBook)
+  const item = (bookId: string, code: string, rate: number, unit = 'NO'): RateItem => ({ bookId, code, short: code, long: '', unit, rate, section: '', subsection: '' })
+  const books = [book('b8', 'M3NHF v8'), book('b7', 'M3NHF v7')]
+  const items = [item('b8', 'K100', 50), item('b8', 'LI010', 120.5), item('b7', 'LI010', 110), item('b7', 'XX1', 9.99), item('b7', 'SM1', 30, 'SM')]
+  let v = priceFromSor(vo(), { scope: [line({})], books, items })
+  ok(v.rate === 120.5 && v.rateBook === 'M3NHF v8', 'code in the job’s own SoR book: that book’s printed rate (not the other version’s)')
+  v = priceFromSor(vo(), { scope: [line({}), line({ code: 'LI010', rate: 115.25, unit: 'NR' })], books, items })
+  ok(v.rate === 115.25 && v.rateBook === 'This job’s contract rate', 'code already priced on this job: the contract rate wins')
+  v = priceFromSor(vo(), { scope: [line({ code: 'LI010', rate: 115 }), line({ code: 'LI010', rate: 99 })], books, items })
+  ok(v.rate === null, 'the job’s own lines disagree on the rate: left for a person')
+  v = priceFromSor(vo(), { scope: [], books, items })
+  ok(v.rate === null, 'no book for the job and the code at two rates in two books: left unpriced')
+  v = priceFromSor(vo({ code: 'XX1' }), { scope: [], books, items })
+  ok(v.rate === 9.99 && v.rateBook === 'M3NHF v7', 'the code in only one book: that rate')
+  v = priceFromSor(vo({ code: 'SM1', unit: 'LM' }), { scope: [], books, items })
+  ok(v.rate === null, 'said in metres, the rate is per square metre: never priced across units')
+  v = priceFromSor(vo({ code: '' }), { scope: [line({})], books, items })
+  ok(v.rate === null, 'no code: unpriced')
+  v = priceFromSor(vo({ code: 'NOPE' }), { scope: [line({})], books, items })
+  ok(v.rate === null, 'a code the schedule doesn’t have: unpriced, nothing invented')
+  v = priceFromSor(vo({ code: 'li010 ', unit: '' }), { scope: [line({})], books, items })
+  ok(v.rate === 120.5 && v.unit === 'NO', 'code matched whatever its case; the unit taken from the schedule when none was said')
+}
 
 console.log(`\n${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

@@ -32,7 +32,7 @@ export interface CheckResult {
 }
 
 const TOL = 0.006 // half a penny either way: SoR books are rounded to the penny, BoQs often carry 4 places
-const normUnit = (u: string) => u.trim().toUpperCase().replace(/^(NR|NO\.?|EA|EACH)$/, 'NO').replace(/^(ITEM|IT)$/, 'IT').replace(/^(M2|SQM)$/, 'SM').replace(/^(M|LIN M)$/, 'LM')
+export const normUnit = (u: string) => u.trim().toUpperCase().replace(/^(NR|NO\.?|EA|EACH)$/, 'NO').replace(/^(ITEM|IT)$/, 'IT').replace(/^(M2|SQM)$/, 'SM').replace(/^(M|LIN M)$/, 'LM')
 const round4 = (n: number) => Math.round(n * 10000) / 10000
 
 /** The book that holds the most of these codes (ties: the one listed first). */

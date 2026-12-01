@@ -18,7 +18,7 @@ import { JobsList } from './screens/JobsList'
 import { newNote } from './screens/Notes'
 import { Dashboard } from './screens/Dashboard'
 import { fetchPhoto, onRemoteChange } from './lib/sync'
-import { decide, voFromSuggestion } from './lib/siteRead'
+import { decide, priceFromSor, voFromSuggestion } from './lib/siteRead'
 import { autoRead, autoReadStopped } from './lib/autoRead'
 import { SyncBadge } from './components/SyncBadge'
 import { keepStorage, makeBackup, downloadBackup, restoreBackup } from './lib/backup'
@@ -343,7 +343,7 @@ export default function App() {
                   await db.putScopeMany(lines.map(i => ({ ...i, valuationId: v.id, evidence: [...new Set([...(i.evidence ?? []), e.id])] })))
                 }
               } else if (s.kind === 'vo') {
-                const vo = voFromSuggestion(s, e, job.id, await nextVoNumber(job.id))
+                const vo = priceFromSor(voFromSuggestion(s, e, job.id, await nextVoNumber(job.id)), { scope: jobScope, books, items: await rates.all() })
                 await db.putVariation(vo)
                 if (e.type === 'photo' && !e.voId) e = { ...e, voId: vo.id }
               } else {
