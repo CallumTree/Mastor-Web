@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { blankSettings, type CompanySettings, type Cost, type Dayworks, type DiaryEntry, type Job, type JobDocument, type ScopeItem, type Valuation, type Variation, type WorkOrder } from './lib/types'
+import { blankSettings, type CompanySettings, type Cost, type Dayworks, type DiaryEntry, type Job, type JobDocument, type ScopeItem, type SiteSuggestion, type Valuation, type Variation, type WorkOrder } from './lib/types'
 import { lastTab, setPlace, startJob } from './lib/place'
 import { db, nextVoNumber, rates, uid } from './lib/db'
 import { dayKey } from './lib/dates'
@@ -13,7 +13,7 @@ import { buildDayworksPdf, dayworksVariation, dwRef } from './lib/dayworks'
 import { accountsCsv, invoiceRows, periods } from './lib/accounts'
 import { buildEvidence, evidenceFileName, orderEvidence, schemeEvidence } from './lib/evidence'
 import { AccessContext, accessFor } from './lib/access'
-import { claimMany, claimTarget, deleteOpenValuation, ensureOpenValuation, isPriced, issueValuation, lockedIn, markAgreed, reviewStage, toggleScope, toggleVariation, valRef } from './lib/valuation'
+import { claimMany, claimTarget, deleteOpenValuation, ensureOpenValuation, openValuation, isPriced, issueValuation, lockedIn, markAgreed, reviewStage, toggleScope, toggleVariation, valRef } from './lib/valuation'
 import { JobsList } from './screens/JobsList'
 import { newNote } from './screens/Notes'
 import { Dashboard } from './screens/Dashboard'
@@ -234,6 +234,42 @@ export default function App() {
     void act(jobId, ['scope', 'vals'], () => claimMany(live), tickNow(live))
     if (live.length > 1) offerUndo(`${live.length} lines ticked`, () => act(jobId, ['scope', 'vals'], () => db.putScopeMany(live.map(i => ({ ...i, valuationId: null })))))
   }
+  /**
+   * Approve or reject one site suggestion. Returns the entry as it now stands and how to take the decision back:
+   * lines go back out of the valuation (and a valuation this opened, if it's left empty, goes), a VO it raised is
+   * removed (the photo stays: it belongs to the diary), a note it saved is removed, the suggestion is open again.
+   */
+  const siteDecision = async (job: Job, e: DiaryEntry, s: SiteSuggestion, state: 'approved' | 'rejected') => {
+    const before = e
+    const undo: (() => Promise<unknown>)[] = []
+    if (state === 'approved') {
+      if (s.kind === 'complete') {
+        const lines = (await db.scope(job.id)).filter(i => s.lineIds.includes(i.id) && !i.valuationId && isPriced(i))
+        if (lines.length) {
+          const hadOpen = openValuation(await db.valuations(job.id))
+          const v = await ensureOpenValuation(job.id)
+          await db.putScopeMany(lines.map(i => ({ ...i, valuationId: v.id, evidence: [...new Set([...(i.evidence ?? []), e.id])] })))
+          undo.push(async () => {
+            await db.putScopeMany(lines)
+            if (!hadOpen && !(await db.scope(job.id)).some(i => i.valuationId === v.id) && !(await db.variations(job.id)).some(x => x.valuationId === v.id)) await db.deleteValuation(v.id)
+          })
+        }
+      } else if (s.kind === 'vo') {
+        const jobScope = await db.scope(job.id)
+        const vo = priceFromSor(voFromSuggestion(s, e, job.id, await nextVoNumber(job.id)), { scope: jobScope, books, items: await rates.all() })
+        await db.putVariation(vo)
+        if (e.type === 'photo' && !e.voId) e = { ...e, voId: vo.id }
+        undo.push(() => db.deleteVariation(vo, true))
+      } else {
+        const note: DiaryEntry = { id: uid(), jobId: job.id, date: e.date, type: 'note', note: `${s.text}${s.quote ? `\n— on site: “${s.quote}”` : ''}`, labour: null, weather: '', mediaId: null, originalMediaId: null, room: s.room, voId: null, category: 'Site', createdAt: Date.now() }
+        await db.putDiary(note)
+        undo.push(() => db.deleteDiary(note, true))
+      }
+    }
+    const entry = decide(e, s.id, state)
+    await db.putDiary(entry)
+    return { entry, undo: async () => { for (const u of undo.reverse()) await u(); await db.putDiary(before) } }
+  }
   /** Remove scope lines; Undo puts them back as they were. */
   const removeLines = (jobId: string, items: ScopeItem[], said: string) => {
     if (!items.length) return
@@ -278,7 +314,7 @@ export default function App() {
           }) }}
           onClaimMany={items => claim(job.id, items)}
           onClearUnclaimed={items => { const out = items.filter(i => !i.valuationId); removeLines(job.id, out, `${out.length} unclaimed line${out.length === 1 ? '' : 's'} cleared`) }}
-          onDeleteScope={items => { const ids = new Set(items.filter(i => !lockedIn(i, jobVals)).map(i => i.id)); void act(job.id, ['scope'], async () => { for (const id of ids) await db.deleteScope(id) }, () => setScope(all => all.filter(x => !ids.has(x.id)))) }}
+          onDeleteScope={items => { const out = items.filter(i => !lockedIn(i, jobVals)); removeLines(job.id, out, `${out.length} scope line${out.length === 1 ? '' : 's'} deleted`) }}
           onAddScope={() => setScopeForm('new')} onEditScope={setScopeForm} onImportScope={() => setImporting(true)} onCheckRates={books.length ? () => setChecking(true) : undefined}
           onEvidence={async () => { const company = settings?.name || (await meta.get<{ name: string }>('company'))?.name; await shareOrDownload(await buildEvidence(schemeEvidence(job, jobScope, jobVals, jobDiary, company)), evidenceFileName(job, 'scheme')) }}
           onIssue={async v => (await act(job.id, ['vals', 'scope', 'vos'], () => issueValuation(v))) ?? v}
@@ -317,7 +353,7 @@ export default function App() {
             const ext = d.type === 'application/pdf' ? '.pdf' : ''
             await shareOrDownload(new Blob([blob], { type: d.type }), d.name.replace(/[^A-Za-z0-9 _.-]+/g, '_') + ext)
           }}
-          onDeleteDoc={async d => { await act(job.id, ['docs'], async () => { await db.remove('docs', d); await db.deletePhoto(d.fileId) }, () => setDocs(all => all.filter(x => x.id !== d.id))) }}
+          onDeleteDoc={async d => { await act(job.id, ['docs'], () => db.remove('docs', d), () => setDocs(all => all.filter(x => x.id !== d.id))); offerUndo('Document removed', () => act(job.id, ['docs'], () => db.put('docs', d)), () => db.deletePhoto(d.fileId)) }}
           orders={jobOrders} onNewOrder={() => setOrderOpen('new')} onOpenOrder={setOrderOpen} onClaimOrders={lines => claim(job.id, lines)}
           diary={jobDiary} costs={jobCosts} dayRate={settings?.labourDayRate} onCosts={() => setCostsOpen(true)}
           onSaveDiary={async (e, markedUp) => {
@@ -334,23 +370,15 @@ export default function App() {
             return entry
           }}
           onRaiseVoFromPhoto={e => { setLogFrom(e); setLogging(true) }}
-          onDecideSite={(e, s, state) => act(job.id, ['scope', 'vals', 'vos', 'diary'], async () => {
-            if (state === 'approved') {
-              if (s.kind === 'complete') {
-                const lines = jobScope.filter(i => s.lineIds.includes(i.id) && !i.valuationId && isPriced(i))
-                if (lines.length) {
-                  const v = await ensureOpenValuation(job.id)
-                  await db.putScopeMany(lines.map(i => ({ ...i, valuationId: v.id, evidence: [...new Set([...(i.evidence ?? []), e.id])] })))
-                }
-              } else if (s.kind === 'vo') {
-                const vo = priceFromSor(voFromSuggestion(s, e, job.id, await nextVoNumber(job.id)), { scope: jobScope, books, items: await rates.all() })
-                await db.putVariation(vo)
-                if (e.type === 'photo' && !e.voId) e = { ...e, voId: vo.id }
-              } else {
-                await db.putDiary({ id: uid(), jobId: job.id, date: e.date, type: 'note', note: `${s.text}${s.quote ? `\n— on site: “${s.quote}”` : ''}`, labour: null, weather: '', mediaId: null, originalMediaId: null, room: s.room, voId: null, category: 'Site', createdAt: Date.now() })
-              }
+          onDecideSite={(e, s, state) => act(job.id, ['scope', 'vals', 'vos', 'diary'], () => siteDecision(job, e, s, state)).then(() => {})}
+          onApproveSite={items => act(job.id, ['scope', 'vals', 'vos', 'diary'], async () => {
+            // one entry can carry several suggestions: each decision builds on the entry the last one left
+            const cur = new Map<string, DiaryEntry>(), undos: (() => Promise<void>)[] = []
+            for (const { entry, s } of items) {
+              const r = await siteDecision(job, cur.get(entry.id) ?? entry, s, 'approved')
+              cur.set(entry.id, r.entry); undos.push(r.undo)
             }
-            await db.putDiary(decide(e, s.id, state))
+            offerUndo(`${items.length} approved from site`, () => act(job.id, ['scope', 'vals', 'vos', 'diary'], async () => { for (const u of undos.reverse()) await u() }))
           }).then(() => {})}
           readNote={readNote} />
       ) : (
@@ -417,12 +445,14 @@ export default function App() {
         }}
         onDelete={orderOpen !== 'new' ? async () => {
           const o = orderOpen as WorkOrder
-          for (const l of jobScope.filter(i => i.orderId === o.id)) await db.deleteScope(l.id)
+          const lines = jobScope.filter(i => i.orderId === o.id)
+          for (const l of lines) await db.deleteScope(l.id)
           await db.remove('orders', o); setOrderOpen(null); await reload()
+          offerUndo('Order deleted', async () => { await db.put('orders', o); await db.putScopeMany(lines); await reload() })
         } : undefined} />}
       {dwOpen && job && <DayworksSheet job={job} sheets={jobDayworks} vos={jobVos} books={books} startNew={dwOpen === 'new'} onClose={() => setDwOpen(null)}
         onSave={async d => { await db.put('dayworks', d); await reload() }}
-        onDelete={async d => { await db.remove('dayworks', d); await reload() }}
+        onDelete={async d => { await db.remove('dayworks', d); await reload(); offerUndo('Dayworks sheet deleted', async () => { await db.put('dayworks', d); await reload() }) }}
         onPdf={async d => { const company = settings?.name || (await meta.get<{ name: string }>('company'))?.name; await shareOrDownload(await buildDayworksPdf(d, job, company, access.money), `${(job.contractRef || job.name).replace(/[^A-Za-z0-9-]+/g, '_')}_${dwRef(d.number).replace(' ', '')}.pdf`) }}
         onClaim={async d => {
           // claimed through a variation: one item at the sheet's total, kept in step if the sheet changes before it's valued
@@ -431,7 +461,7 @@ export default function App() {
           await db.putVariation(vo); await db.put('dayworks', { ...d, voId: vo.id }); await reload()
         }} />}
       {costsOpen && job && access.money && <CostsSheet job={job} scope={jobScope} vos={jobVos} diary={jobDiary} costs={jobCosts} dayRate={settings?.labourDayRate}
-        onClose={() => setCostsOpen(false)} onSave={async c => { await db.put('costs', c); await reload() }} onDelete={async c => { await db.remove('costs', c); await reload() }} />}
+        onClose={() => setCostsOpen(false)} onSave={async c => { await db.put('costs', c); await reload() }} onDelete={async c => { await db.remove('costs', c); await reload(); offerUndo('Cost deleted', async () => { await db.put('costs', c); await reload() }) }} />}
       {checking && job && access.money && <RateCheckSheet books={books} lines={jobScope} onClose={() => setChecking(false)} />}
       {helpOpen && <HelpSheet onClose={() => setHelpOpen(false)} />}
       {teamOpen && access.manage && <TeamSheet company={settings?.name ?? ''} onClose={() => setTeamOpen(false)} />}
@@ -446,7 +476,13 @@ export default function App() {
         onRemoveBook={async b => {
           const s = (await db.settings()) ?? blankSettings()
           await db.putSettings({ ...s, rateBooks: (s.rateBooks ?? []).filter(x => x.id !== b.id), updatedAt: Date.now() })
+          const lines = (await rates.all()).filter(i => i.bookId === b.id)
           await rates.deleteBook(b.id); await reload()
+          offerUndo(`${b.name} removed`, async () => {
+            const now = (await db.settings()) ?? blankSettings()
+            await db.putSettings({ ...now, rateBooks: [...(now.rateBooks ?? []), b], updatedAt: Date.now() })
+            await rates.put(b.id, lines); await reload()
+          })
         }} />}
       {intro && <Splash onDone={() => setIntro(false)} />}
       {invoicing && job && (() => {
@@ -477,7 +513,24 @@ export default function App() {
       {jobForm && access.money && (
         <JobForm job={jobForm === 'edit' ? job ?? undefined : undefined} jobs={jobs} onClose={() => { setJobForm(null); setResumeInvoice(null) }}
           onSave={async j => { await db.putJob({ ...j, byClaude: null }); setJobForm(null); await reload(); setOpenId(j.id); if (resumeInvoice) { setInvoicing(resumeInvoice); setResumeInvoice(null) } }}
-          onDelete={jobForm === 'edit' && job ? async () => { await db.deleteJob(job.id); setJobForm(null); setOpenId(null); await reload() } : undefined} />
+          onDelete={jobForm === 'edit' && job ? async () => {
+            const j = job, id = job.id
+            const snap = { vos: await db.variations(id), scope: await db.scope(id), vals: await db.valuations(id), diary: await db.diary(id),
+              costs: await db.list('costs', id), orders: await db.list('orders', id), dayworks: await db.list('dayworks', id), docs: await db.list('docs', id) }
+            await db.deleteJob(id, true); setJobForm(null); setOpenId(null); await reload()
+            const media = [...snap.vos.flatMap(v => v.photoIds), ...snap.diary.flatMap(d => [d.mediaId, d.originalMediaId].filter((m): m is string => !!m)), ...snap.docs.map(d => d.fileId)]
+            offerUndo(`${j.name} deleted`, async () => {
+              await db.putJob(j); await db.putScopeMany(snap.scope)
+              for (const v of snap.vals) await db.putValuation(v)
+              for (const v of snap.vos) await db.putVariation(v)
+              for (const d of snap.diary) await db.putDiary(d)
+              for (const r of snap.costs) await db.put('costs', r)
+              for (const r of snap.orders) await db.put('orders', r)
+              for (const r of snap.dayworks) await db.put('dayworks', r)
+              for (const r of snap.docs) await db.put('docs', r)
+              await reload()
+            }, () => db.dropMedia(media))
+          } : undefined} />
       )}
       {logging && job && (
         <LogVariation houses={houses} onClose={() => { setLogging(false); setLogFrom(null); setLogHouse(null) }}

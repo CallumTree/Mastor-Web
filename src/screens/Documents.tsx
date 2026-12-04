@@ -77,7 +77,7 @@ export function DocumentsPanel({ docs, onAdd, onOpen, onDelete, onAsk }: {
         <Sheet onClose={() => setManage(null)} label="Remove document">
           <div className="stack">
             <h2 className="label bracket">{manage.kind} · {manage.name}</h2>
-            <ConfirmDelete label="Remove from this job…" confirmLabel="Remove document" onConfirm={async () => { await onDelete(manage); setManage(null) }} />
+            <ConfirmDelete instant confirmLabel="Remove from this job" onConfirm={async () => { await onDelete(manage); setManage(null) }} />
           </div>
         </Sheet>
       )}

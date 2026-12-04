@@ -29,9 +29,11 @@ function Capture({ e }: { e: DiaryEntry }) {
 }
 
 /** Vals → From site: what the day's captures suggest, for a person to approve or reject one by one. */
-export function SiteReview({ diary, scope, valLabel, onDecide, note }: {
+export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, note }: {
   diary: DiaryEntry[]; scope: ScopeItem[]; valLabel: string
   onDecide: (e: DiaryEntry, s: SiteSuggestion, state: 'approved' | 'rejected') => Promise<void>
+  /** approve every suggestion that came from words (not a photo alone) in one go; Undo takes them all back */
+  onApproveAll?: (items: { entry: DiaryEntry; s: SiteSuggestion }[]) => Promise<void>
   /** why the day's captures aren't being read just now (the daily limit, not set up…) */
   note?: string | null
 }) {
@@ -46,6 +48,11 @@ export function SiteReview({ diary, scope, valLabel, onDecide, note }: {
   const seen = useRef<Set<string> | null>(null)
   const [arrived, setArrived] = useState<{ ids: Set<string>; k: number } | null>(null)
   const ids = list.map(x => x.s.id).join()
+  // a decided row stays folded until it leaves the list; if it comes back (Undo), it shows again
+  useLayoutEffect(() => {
+    const now = new Set(list.map(x => x.s.id))
+    setLeaving(l => { const keep = Object.entries(l).filter(([id]) => now.has(id)); return keep.length === Object.keys(l).length ? l : Object.fromEntries(keep) })
+  }, [ids])   // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const now = list.map(x => x.s.id)
     if (!seen.current) { seen.current = new Set(now); return }
@@ -69,10 +76,26 @@ export function SiteReview({ diary, scope, valLabel, onDecide, note }: {
     } finally { setBusy(null) }
   }
   const left = list.filter(x => !leaving[x.s.id]).length
+  // what "Approve all" covers: heard or written on site, still to do. A photo alone keeps its own look.
+  const sure = list.filter(({ s }) => !leaving[s.id] && s.basis !== 'seen'
+    && !(s.kind === 'complete' && scope.filter(i => s.lineIds.includes(i.id)).every(i => i.valuationId)))
+  const approveAll = async () => {
+    if (!onApproveAll || !sure.length) return
+    setBusy('all'); setLeaving(l => ({ ...l, ...Object.fromEntries(sure.map(({ s }) => [s.id, 'approved' as const])) }))
+    try { await Promise.all([onApproveAll(sure.map(({ entry, s }) => ({ entry, s }))), wait(reducedMotion() ? 150 : 440)]) }
+    catch (x) { setLeaving(l => Object.fromEntries(Object.entries(l).filter(([id]) => !sure.some(({ s }) => s.id === id)))); throw x }
+    finally { setBusy(null) }
+  }
   return (
     <div className="stack site-review" style={{ gap: 8 }}>
       <Plate kind="do">From site · <Roll text={String(left)} /> to review</Plate>
-      <div className="hint">Read from the site’s photos, video and voice notes. Check each one: nothing is claimed or raised until you approve it.</div>
+      <div className="hint">Read from the site’s photos, video and voice notes. Nothing is claimed or raised until you approve it.</div>
+      {onApproveAll && sure.length > 1 && (
+        <button className="btn btn-primary" disabled={busy !== null} onClick={() => { void approveAll() }}>
+          <IconCheck size={20} />Approve all {sure.length}{sure.length < left ? ' heard on site' : ''}
+        </button>
+      )}
+      {onApproveAll && sure.length > 1 && sure.length < left && <div className="hint">{left - sure.length} from a photo alone: look at {left - sure.length === 1 ? 'it' : 'those'} one by one.</div>}
       {note && waiting > 0 && <div className="hint">{waiting} more capture{waiting === 1 ? '' : 's'} not read yet: {note}</div>}
       {reading > 0 && <div className="hint">{readerLine(reading)}</div>}
       <div className="site-wrap">{arrived && <span key={arrived.k} className="site-marks" aria-hidden="true" />}<div className="panel flush clip">

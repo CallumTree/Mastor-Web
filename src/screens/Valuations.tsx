@@ -49,13 +49,13 @@ function Lines({ val, scope, vos, onRemoveScope, onRemoveVo }: {
   )
 }
 
-export function ValuationsTab({ job, scope, vos, vals, onRemoveScope, onRemoveVo, onIssue, onDeleteOpen, go, onPaid, onCertificate, onCreateInvoice, onInvoicePdf, diary = [], onDecideSite, readNote, onReview, onUpdateJob, onUndoSend }: {
+export function ValuationsTab({ job, scope, vos, vals, onRemoveScope, onRemoveVo, onIssue, onDeleteOpen, go, onPaid, onCertificate, onCreateInvoice, onInvoicePdf, diary = [], onDecideSite, onApproveSite, readNote, onReview, onUpdateJob, onUndoSend }: {
   job: Job; scope: ScopeItem[]; vos: Variation[]; vals: Valuation[]
   onRemoveScope: (i: ScopeItem) => void; onRemoveVo: (v: Variation) => void
   onIssue: (v: Valuation) => Promise<Valuation>; onDeleteOpen: (v: Valuation) => void; go: (t: 'scope' | 'vos') => void
   onPaid: (v: Valuation) => void; onCertificate: (v: Valuation) => Promise<void>
   onCreateInvoice: (v: Valuation) => void; onInvoicePdf: (v: Valuation) => Promise<void>
-  diary?: DiaryEntry[]; onDecideSite?: (e: DiaryEntry, s: SiteSuggestion, state: 'approved' | 'rejected') => Promise<void>; readNote?: string | null
+  diary?: DiaryEntry[]; onDecideSite?: (e: DiaryEntry, s: SiteSuggestion, state: 'approved' | 'rejected') => Promise<void>; onApproveSite?: (items: { entry: DiaryEntry; s: SiteSuggestion }[]) => Promise<void>; readNote?: string | null
   /** the client's answer on a sent valuation (agreed, or changes asked — with a note for the record) */
   onReview: (v: Valuation, note?: string) => void
   onUpdateJob: (j: Job) => void
@@ -124,7 +124,7 @@ export function ValuationsTab({ job, scope, vos, vals, onRemoveScope, onRemoveVo
       {fixing && <Working job={job} val={fixing} scope={scope} vos={vos} certified={valued - valTotals(job, fixing.id, scope, vos).gross} hot
         send={<SendButton job={job} val={fixing} vals={vals} scope={scope} vos={vos} onIssue={onIssue} onCertificate={onCertificate} onSent={onUndoSend} />} onRemoveScope={onRemoveScope} onRemoveVo={onRemoveVo} />}
 
-      {onDecideSite && <SiteReview diary={diary} scope={scope} valLabel={valRef(open?.number ?? nextNo)} onDecide={onDecideSite} note={readNote} />}
+      {onDecideSite && <SiteReview diary={diary} scope={scope} valLabel={valRef(open?.number ?? nextNo)} onDecide={onDecideSite} onApproveAll={onApproveSite} note={readNote} />}
 
       {open && current ? (
         <div className="card" style={{ padding: 12 }}>

@@ -113,11 +113,12 @@ const byPerson = <T extends { byClaude?: number | null }>(r: T): T => { if (r.by
 export const db = {
   jobs: () => tx<Job[]>('jobs', 'readonly', s => s.getAll()),
   putJob: (j: Job) => save(['jobs'], st => st('jobs').put(j), [rec('jobs', j.id, j.id, j)]),
-  deleteJob: async (id: string) => {
-    for (const v of await db.variations(id)) await db.deleteVariation(v)
+  /** `keepMedia`: photos and files stay until the Undo offer closes (then dropMedia). */
+  deleteJob: async (id: string, keepMedia = false) => {
+    for (const v of await db.variations(id)) await db.deleteVariation(v, keepMedia)
     for (const s of await db.scope(id)) await db.deleteScope(s.id)
     for (const v of await db.valuations(id)) await db.deleteValuation(v.id)
-    for (const d of await db.diary(id)) await db.deleteDiary(d)
+    for (const d of await db.diary(id)) await db.deleteDiary(d, keepMedia)
     for (const st of JOB_STORES) for (const r of await db.list(st, id)) await db.remove(st, r)
     await save(['jobs'], st => st('jobs').delete(id), [rec('jobs', id, id, null)])
   },

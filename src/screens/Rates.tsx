@@ -136,7 +136,7 @@ export function RatesSheet({ books, onAddBooks, onRemoveBook, onClose }: {
                   {books.map(b => (
                     <div key={b.id} className="book">
                       <div className="grow"><b>{b.name}</b><small>{b.lines.toLocaleString('en-GB')} rates · added {ukDate(b.importedAt)}<br />{b.source}</small></div>
-                      <ConfirmDelete label="Remove…" confirmLabel="Remove book" note="Jobs already priced keep their rates." onConfirm={() => { void onRemoveBook(b) }} />
+                      <ConfirmDelete instant confirmLabel="Remove book" onConfirm={() => { void onRemoveBook(b) }} />
                     </div>
                   ))}
                 </div>

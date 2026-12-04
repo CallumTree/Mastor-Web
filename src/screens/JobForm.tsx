@@ -62,7 +62,7 @@ export function JobForm({ job, jobs = [], onSave, onClose, onDelete }: {
           onClick={() => onSave({ ...f, name: f.name.trim(), contractValue: num(valueText), uplift1: num(u1), uplift2: num(u2), paymentTermsDays: Math.round(num(terms)) || 30 })}>
           {job ? 'Save' : 'Create job'}
         </button>
-        {onDelete && <ConfirmDelete label="Delete job…" confirmLabel={<>Delete job and all its variations</>} onConfirm={onDelete} />}
+        {onDelete && <ConfirmDelete instant confirmLabel="Delete this job" onConfirm={onDelete} />}
       </div>
     </Sheet>
   )

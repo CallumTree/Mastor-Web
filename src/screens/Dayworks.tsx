@@ -160,7 +160,7 @@ function DayworksEditor({ job, d: initial, isNew, vo, books, onSave, onDelete, o
         <button className="btn btn-primary" disabled={busy || !d.description.trim()} onClick={() => run(() => onSave(d))}>{isNew ? 'Save sheet' : 'Save'}</button>
         <button className="btn btn-secondary" disabled={busy} onClick={() => run(() => onPdf(d))}>Dayworks sheet (PDF) — to sign or send</button>
         {m && !claimedLocked && <button className="btn btn-secondary" disabled={busy || !d.description.trim() || t.total <= 0} onClick={() => run(() => onClaim(d))}>{figs(vo ? `Update ${voRef(vo.number)} to ${money(t.total)}` : `Claim as a variation · ${money(t.total)}`)}</button>}
-        {!isNew && !vo && <ConfirmDelete label="Delete…" confirmLabel={`Delete ${dwRef(d.number)}`} onConfirm={() => run(onDelete)} />}
+        {!isNew && !vo && <ConfirmDelete instant confirmLabel={`Delete ${dwRef(d.number)}`} onConfirm={() => run(onDelete)} />}
       </div>
     </Sheet>
   )

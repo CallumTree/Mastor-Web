@@ -138,7 +138,7 @@ function CostForm({ job, cost, preset, streams, onSave, onDelete, onClose }: {
           ))}
         </fieldset>
         <button className="btn btn-primary" disabled={!c.who.trim() && !c.description.trim()} onClick={() => onSave({ ...c, who: c.who.trim(), trade: c.trade.trim(), description: c.description.trim(), amount: amt })}>{cost ? 'Save' : 'Add cost'}</button>
-        {onDelete && <ConfirmDelete label="Delete…" confirmLabel="Delete this cost" onConfirm={onDelete} />}
+        {onDelete && <ConfirmDelete instant confirmLabel="Delete this cost" onConfirm={onDelete} />}
       </div>
     </Sheet>
   )

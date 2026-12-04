@@ -191,7 +191,7 @@ export function OrderSheet({ job, order, scope, vals, books, onSave, onDelete, o
         {order && o.status !== 'open' && !locked && <button className="btn btn-ghost" onClick={() => save('open')}>Reopen</button>}
         {order && onEvidence && <button className="btn btn-secondary" onClick={() => onEvidence(o)}>Completion evidence (PDF)</button>}
         {order && m && o.status === 'open' && <button className="btn btn-ghost" onClick={() => save('cancelled')}>Cancel this order</button>}
-        {order && m && onDelete && !locked && !existing.some(i => i.valuationId) && <ConfirmDelete label="Delete…" confirmLabel="Delete this order" onConfirm={onDelete} />}
+        {order && m && onDelete && !locked && !existing.some(i => i.valuationId) && <ConfirmDelete instant confirmLabel="Delete this order" onConfirm={onDelete} />}
       </div>
     </Sheet>
   )
