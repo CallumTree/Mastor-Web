@@ -107,6 +107,41 @@ describe('site capture', () => {
     expect(await screen.findByText('From site · 3 to review')).toBeTruthy()
   })
 
+  it('Undo never touches a valuation that has been sent since', async () => {
+    cleanup(); await wipeLocal(); resetAutoRead()
+    let sent: any = null
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init: any) => {
+      if (!String(u).includes('read-site')) return new Response('{}', { status: 404 })
+      sent = JSON.parse(init.body)
+      return new Response(JSON.stringify({ transcripts: { M1: 'Number four front elevation is all painted. Found rotten joists under the bath, two metres. Tenant says the boiler is leaking.' }, failed: {}, suggestions: [
+        { item: 'M1', kind: 'complete', lines: ['L1'], text: 'No. 4 masonry paint complete', property: '4', room: 'Front', qty: null, unit: '', code: '', quote: 'number four front elevation is all painted', basis: 'said' },
+        { item: 'M1', kind: 'vo', lines: [], text: 'Renew rotten joists under the bath', property: '4', room: 'Bathroom', qty: 2, unit: 'LM', code: '', quote: 'rotten joists under the bath, two metres', basis: 'said' },
+        { item: 'M1', kind: 'note', lines: [], text: 'Tenant reports a leaking boiler', property: '4', room: '', qty: null, unit: '', code: '', quote: 'boiler is leaking', basis: 'said' },
+      ] }), { status: 200 })
+    }))
+    const job: Job = { id: 'js', name: 'Station Road', client: 'Example Council', address: '', contractRef: '', poNumber: 'PO9', contractValue: 0, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1 }
+    await db.putJob(job)
+    await db.putScope({ id: 's1', jobId: 'js', code: '4360BD', description: 'Masonry paint', room: 'Front', qty: 93, unit: 'SM', rate: 5.62, valuationId: null, order: 1, property: '4', workstream: 'PPR Paint', createdAt: 1 })
+    await db.putScope({ id: 's2', jobId: 'js', code: '2032AA', description: 'Slates', room: 'Roof', qty: 60, unit: 'SM', rate: 80.43, valuationId: null, order: 2, property: '4', workstream: 'Roofing', createdAt: 1 })
+    const today = new Date(); const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    await db.putDiary({ id: 'voice1', jobId: 'js', date, type: 'voice', note: '', labour: null, weather: '', mediaId: 'wav1', originalMediaId: null, room: '', voId: null, createdAt: 5 })
+
+    // no button: the day has gone quiet (the voice note is long since uploaded), so the office's Mastor reads it on its own
+    render(<App />)
+    click(await screen.findByRole('button', { name: /Station Road/ }))
+    await waitFor(() => expect(sent).toBeTruthy())
+    expect(sent.companyId).toBe('c1')
+    nav('vals')
+    click(await screen.findByRole('button', { name: /Approve all 3/ }))
+    await waitFor(async () => expect((await db.scope('js')).find(s => s.id === 's1')!.valuationId).toBeTruthy())
+    const [v] = await db.valuations('js')
+    await db.putValuation({ ...v, status: 'Issued', issuedAt: Date.now() })   // sent while the Undo bar is still up
+    click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(async () => expect((await db.variations('js')).length).toBe(0))
+    expect((await db.scope('js')).find(s => s.id === 's1')!.valuationId).toBe(v.id)   // the sent claim stands
+    expect((await db.valuations('js')).map(x => x.status)).toEqual(['Issued'])
+  })
+
   it('read at half price: Vals says the capture is with the reader, and the next pass collects what it found', async () => {
     cleanup(); await wipeLocal(); resetAutoRead()
     let ready = false, sends = 0, collects = 0

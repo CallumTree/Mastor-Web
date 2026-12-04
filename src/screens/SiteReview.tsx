@@ -70,9 +70,8 @@ export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, not
     try {
       // saved at once; the row folds away alongside, not before it saves
       await Promise.all([onDecide(e, s, state), wait(reducedMotion() ? 150 : state === 'approved' ? 440 : 320)])
-    } catch (x) {
-      setLeaving(l => { const { [s.id]: _, ...rest } = l; return rest })   // it didn't save: the row comes back
-      throw x
+    } catch {
+      setLeaving(l => { const { [s.id]: _, ...rest } = l; return rest })   // it didn't save (already said): the row comes back
     } finally { setBusy(null) }
   }
   const left = list.filter(x => !leaving[x.s.id]).length
@@ -83,7 +82,7 @@ export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, not
     if (!onApproveAll || !sure.length) return
     setBusy('all'); setLeaving(l => ({ ...l, ...Object.fromEntries(sure.map(({ s }) => [s.id, 'approved' as const])) }))
     try { await Promise.all([onApproveAll(sure.map(({ entry, s }) => ({ entry, s }))), wait(reducedMotion() ? 150 : 440)]) }
-    catch (x) { setLeaving(l => Object.fromEntries(Object.entries(l).filter(([id]) => !sure.some(({ s }) => s.id === id)))); throw x }
+    catch { setLeaving(l => Object.fromEntries(Object.entries(l).filter(([id]) => !sure.some(({ s }) => s.id === id)))) }
     finally { setBusy(null) }
   }
   return (
@@ -121,8 +120,8 @@ export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, not
                 </div>
               </div>
               <div className="row" style={{ marginTop: 10 }}>
-                <button className="btn btn-secondary" style={{ flex: 1 }} disabled={busy === s.id} onClick={() => act(e, s, 'rejected')}>Reject</button>
-                <button className={'btn btn-primary' + (going === 'approved' ? ' confirmed' : '')} style={{ flex: 2 }} disabled={(busy === s.id && going !== 'approved') || gone} onClick={() => { if (!going) void act(e, s, 'approved') }}>
+                <button className="btn btn-secondary" style={{ flex: 1 }} disabled={busy === s.id || busy === 'all'} onClick={() => act(e, s, 'rejected')}>Reject</button>
+                <button className={'btn btn-primary' + (going === 'approved' ? ' confirmed' : '')} style={{ flex: 2 }} disabled={((busy === s.id || busy === 'all') && going !== 'approved') || gone} onClick={() => { if (!going) void act(e, s, 'approved') }}>
                   {going === 'approved' ? <><IconCheck size={20} />{s.kind === 'complete' ? `Added to ${valLabel}` : s.kind === 'vo' ? 'Raised' : 'Saved'}</>
                     : s.kind === 'complete' ? (gone ? 'Already claimed' : `Add ${lines.filter(i => !i.valuationId).length === 1 ? 'it' : `${lines.filter(i => !i.valuationId).length} lines`} to ${valLabel}`) : s.kind === 'vo' ? 'Raise as a VO' : 'Save to notes'}
                 </button>
