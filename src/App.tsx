@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { JobForm } from './screens/JobForm'
+import { NewJob } from './screens/NewJob'
+import { BoqImport } from './screens/BoqImport'
+import { VoImport } from './screens/VoImport'
+import { OrderSheet } from './screens/Orders'
+import { CreateInvoiceSheet, SettingsSheet } from './screens/Settings'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { blankSettings, type CompanySettings, type Cost, type Dayworks, type DiaryEntry, type Job, type JobDocument, type ScopeItem, type SiteSuggestion, type Valuation, type Variation, type WorkOrder } from './lib/types'
 import { lastTab, setPlace, startJob } from './lib/place'
 import { db, nextVoNumber, rates, uid } from './lib/db'
 import { dayKey } from './lib/dates'
-import { RatesSheet } from './screens/Rates'
-import { TeamSheet } from './screens/Team'
-import { RateCheckSheet } from './screens/RateCheck'
-import { CostsSheet } from './screens/Costs'
-import { OrderSheet } from './screens/Orders'
-import { DayworksSheet } from './screens/Dayworks'
 import { buildDayworksPdf, dayworksVariation, dwRef } from './lib/dayworks'
 import { accountsCsv, invoiceRows, periods } from './lib/accounts'
 import { buildEvidence, evidenceFileName, orderEvidence, schemeEvidence } from './lib/evidence'
@@ -16,13 +16,11 @@ import { AccessContext, accessFor } from './lib/access'
 import { claimMany, claimTarget, deleteOpenValuation, ensureOpenValuation, isPriced, issueValuation, lockedIn, markAgreed, reviewStage, toggleScope, toggleVariation, valRef } from './lib/valuation'
 import { JobsList } from './screens/JobsList'
 import { newNote } from './screens/Notes'
-import { Dashboard } from './screens/Dashboard'
 import { fetchPhoto, onRemoteChange } from './lib/sync'
 import { decide, priceFromSor, voFromSuggestion } from './lib/siteRead'
 import { autoRead, autoReadStopped } from './lib/autoRead'
 import { SyncBadge } from './components/SyncBadge'
 import { keepStorage, makeBackup, downloadBackup, restoreBackup } from './lib/backup'
-import { JobForm } from './screens/JobForm'
 import { JobView } from './screens/JobView'
 import { EditVariation, LogVariation } from './screens/Variations'
 import { buildVoRegister, registerFileName } from './lib/voRegister'
@@ -30,14 +28,9 @@ import { ScopeForm } from './screens/Scope'
 import { savePhoto, saveVideo, saveVoice, saveImageBlob } from './lib/photos'
 import { buildCertificate, certificateFileName, shareOrDownload } from './lib/certificate'
 import { meta } from './lib/db'
-import { BoqImport } from './screens/BoqImport'
-import { NewJob } from './screens/NewJob'
 import type { ParsedLine } from './lib/boq'
 import type { PackResult } from './lib/packIntake'
 import { schemeStreet } from './lib/packJob'
-import { VoImport } from './screens/VoImport'
-import { CreateInvoiceSheet, SettingsSheet } from './screens/Settings'
-import { HelpSheet } from './screens/Help'
 import { tell } from './components/Problem'
 import { UndoBar } from './components/Undo'
 import { offerUndo } from './lib/undo'
@@ -72,6 +65,16 @@ function weekAlerts(jobs: Job[], scope: ScopeItem[], vos: Variation[], vals: Val
 }
 import { Splash } from './components/Splash'
 import { Field } from './components/Ui'
+
+// Screens only some people open, some of the time: each loads when first opened (all are kept on the phone by the
+// service worker, so they still open with no signal). The site, scope, diary and valuations screens load up front.
+const RatesSheet = lazy(() => import('./screens/Rates').then(m => ({ default: m.RatesSheet })))
+const TeamSheet = lazy(() => import('./screens/Team').then(m => ({ default: m.TeamSheet })))
+const RateCheckSheet = lazy(() => import('./screens/RateCheck').then(m => ({ default: m.RateCheckSheet })))
+const CostsSheet = lazy(() => import('./screens/Costs').then(m => ({ default: m.CostsSheet })))
+const DayworksSheet = lazy(() => import('./screens/Dayworks').then(m => ({ default: m.DayworksSheet })))
+const Dashboard = lazy(() => import('./screens/Dashboard').then(m => ({ default: m.Dashboard })))
+const HelpSheet = lazy(() => import('./screens/Help').then(m => ({ default: m.HelpSheet })))
 
 /**
  * What a read pack adds to a job: its lines into scope, the files kept with the job, the addresses and contract ref
@@ -315,7 +318,7 @@ export default function App() {
     <AccessContext.Provider value={access}>
       {ready && job && <div className="banner"><SyncBadge dark /></div>}
       {!ready ? null : showDash && !job ? (
-        <Dashboard jobs={jobs} scope={scope} vos={vos} vals={vals} costs={costs} diary={diary} orders={orders} dayRate={settings?.labourDayRate} onBack={() => setShowDash(false)} onOpenJob={j => { setShowDash(false); setOpenId(j.id) }} />
+        <Suspense fallback={null}><Dashboard jobs={jobs} scope={scope} vos={vos} vals={vals} costs={costs} diary={diary} orders={orders} dayRate={settings?.labourDayRate} onBack={() => setShowDash(false)} onOpenJob={j => { setShowDash(false); setOpenId(j.id) }} /></Suspense>
       ) : job ? (
         <JobView job={job} vos={jobVos} scope={jobScope} vals={jobVals}
           onBack={() => setOpenId(null)} onSetup={() => setJobForm('edit')} onUpdateJob={j => { void act(j.id, ['jobs'], () => db.putJob(j), () => setJobs(js => js.map(x => (x.id === j.id ? j : x)))) }}
@@ -413,6 +416,7 @@ export default function App() {
           onToggle={async e => { const t = { ...e, doneAt: e.doneAt ? null : Date.now(), byClaude: null }; await act(e.jobId, ['diary'], () => db.putDiary(t), () => setDiary(all => all.map(x => (x.id === t.id ? t : x)))) }} onOpenLine={(j, tab) => setOpenId(j.id, tab ?? 'diary')} onNew={files => setNewJob(files)} onByHand={() => setJobForm('new')} onDashboard={() => setShowDash(true)} onSettings={() => setSettingsOpen(true)} />
       )}
 
+      <Suspense fallback={null}>
       {voImport && job && access.money && <VoImport job={job} vos={jobVos} houses={houses} onClose={() => setVoImport(false)}
         onApply={async (vo, dec, file) => {
           const isImage = file.type.startsWith('image/')
@@ -595,6 +599,7 @@ export default function App() {
           }}
           onDelete={scopeForm !== 'new' ? () => { removeLines(job.id, [scopeForm as ScopeItem], 'Line deleted'); setScopeForm(null) } : undefined} />
       )}
+      </Suspense>
       <UndoBar />
     </AccessContext.Provider>
   )

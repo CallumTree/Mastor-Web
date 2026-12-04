@@ -84,4 +84,13 @@ delete process.env.RESEND_API_KEY
 r = await call('POST', person(61))
 ok(r.status === 503 && /aren’t open yet/.test(r.json.error), 'database not ready and no email: says so plainly')
 
+// Vercel BotID: a clear bot verdict is refused before anything is saved; a verified bot or a person goes through
+process.env.BOTID_DEV_BYPASS = 'BAD-BOT'
+r = await call('POST', person(62))
+ok(r.status === 403 && /browser/.test(r.json.error), 'BotID says bot: refused, nothing claimed')
+process.env.BOTID_DEV_BYPASS = 'HUMAN'
+r = await call('POST', person(63))
+ok(r.status !== 403, 'BotID says human: on to the usual checks')
+delete process.env.BOTID_DEV_BYPASS
+
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0)

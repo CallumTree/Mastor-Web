@@ -17,6 +17,7 @@
     "@fontsource/cinzel": "^5.3.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@supabase/supabase-js": "^2.117.2",
+    "botid": "^1.5.11",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "mammoth": "^1.13.0",

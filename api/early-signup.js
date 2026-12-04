@@ -7,6 +7,20 @@
  * No sign-in needed. Nobody outside can read the sign-ups table: this only claims and counts.
  */
 import { SB_URL, SB_KEY, envKey } from './_guard.js'
+import { checkBotId } from 'botid/server'
+
+/**
+ * Vercel BotID's verdict on this request. Only a clear "bot" (and not one on Vercel's verified list) is refused;
+ * if the check itself can't run, the sign-up goes on — the honeypot, timing and rate limit below still apply.
+ */
+async function isBot(req) {
+  try {
+    // tests only: BOTID_DEV_BYPASS forces a verdict outside production (BotID answers "human" there otherwise)
+    const bypass = process.env.NODE_ENV !== 'production' ? process.env.BOTID_DEV_BYPASS || undefined : undefined
+    const v = await checkBotId({ advancedOptions: { headers: req.headers }, developmentOptions: { bypass } })
+    return !!v?.isBot && !v.isVerifiedBot && !v.bypassed
+  } catch { return false }
+}
 
 export const PLACES = 50
 const LIMITS = { name: 120, firm: 160, email: 200, phone: 40, work: 120, size: 40, note: 1000 }
@@ -59,6 +73,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') { res.setHeader('allow', 'GET, POST'); return res.status(405).json({ error: 'GET or POST' }) }
 
+  if (await isBot(req)) return res.status(403).json({ error: 'We couldn’t confirm this came from a browser. Refresh the page and send it again, or email us.' })
   const b = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body) } catch { return {} } })() : (req.body ?? {})
   // a field people can't see: only form-filling robots put anything in it
   if (clean(b.website, 200)) return res.status(200).json({ ok: true, place: null, already: false })
