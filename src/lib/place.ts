@@ -9,10 +9,11 @@ import { isWide } from './wide'
 export type PlaceKey = 'job' | 'tab'
 
 const KEY = 'mastor.place'
-interface Saved { job: string | null; tabs: Record<string, string> }
+/** job: where this phone was (none on the jobs list); last: the last job opened, kept when you go back to the list */
+interface Saved { job: string | null; last: string | null; tabs: Record<string, string> }
 const saved = (): Saved => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return { job: s.job ?? null, tabs: s.tabs ?? {} } } catch { /* private window: the address only */ }
-  return { job: null, tabs: {} }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return { job: s.job ?? null, last: s.last ?? s.job ?? null, tabs: s.tabs ?? {} } } catch { /* private window: the address only */ }
+  return { job: null, last: null, tabs: {} }
 }
 
 export const placeParam = (k: PlaceKey) => new URLSearchParams(location.search).get(k)
@@ -27,6 +28,9 @@ export function startJob() {
   if (job) setPlace({ job, tab: isWide() ? lastTab(job) : 'site' })
   return job
 }
+/** The last job opened on this phone (a phone's Site tab opens it), or null if none ever was. It may since have been deleted. */
+export const lastJob = () => saved().last
+
 /** The tab last used in a job on this phone, or null (Home). */
 export const lastTab = (job: string) => { const t = saved().tabs[job]; return t && t !== 'home' ? t : null }
 
@@ -37,11 +41,12 @@ export function setPlace(p: Partial<Record<PlaceKey, string | null>>) {
   try {
     const s = saved(), job = u.searchParams.get('job'), tab = u.searchParams.get('tab') ?? 'home'
     s.job = job
+    if (job) s.last = job
     // Clerk isn't a place to come back to, nor is the site tab (a phone opens on it anyway): the tab before it is kept,
     // so the job still opens where it was left from the jobs list, or on the office's wide screen
     if (job && tab !== 'ask' && tab !== 'site') { delete s.tabs[job]; s.tabs[job] = tab }
     const keep = Object.entries(s.tabs).slice(-50)
-    localStorage.setItem(KEY, JSON.stringify({ job: s.job, tabs: Object.fromEntries(keep) }))
+    localStorage.setItem(KEY, JSON.stringify({ job: s.job, last: s.last, tabs: Object.fromEntries(keep) }))
   } catch { /* storage refused: the address still holds it */ }
 }
 /** Sign-out: forget where this phone was. */

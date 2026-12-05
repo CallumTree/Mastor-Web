@@ -1,0 +1,127 @@
+/** A phone's bottom tabs: Site · Jobs · Plan. Site is the last job's capture screen, Jobs the list, Plan the week. */
+import { describe, it, expect, afterEach, afterAll, beforeAll, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
+import App from '../src/App'
+import { db, meta, wipeLocal } from '../src/lib/db'
+import type { DiaryEntry, Job } from '../src/lib/types'
+
+const click = (el: Element) => fireEvent.click(el)
+const job = (o: Partial<Job> = {}): Job => ({ id: 'ja', name: 'Windsor Road', client: 'Example Council', address: '4 Windsor Road', contractRef: '', poNumber: '', contractValue: 12500, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1, ...o }) as Job
+const todo = (o: Partial<DiaryEntry> = {}) => ({ id: 't1', jobId: 'ja', date: '2020-01-02', type: 'todo', note: 'Meet Dave about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1, ...o }) as DiaryEntry
+const wide = (on: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width') ? !on : false, media: q, addEventListener() {}, removeEventListener() {} }))
+const tabs = () => screen.queryByRole('navigation', { name: 'Mastor' })
+const tab = (name: string) => within(tabs()!).getByRole('button', { name })
+const current = () => within(tabs()!).getAllByRole('button').filter(b => b.getAttribute('aria-current') === 'page').map(b => b.textContent)
+/** the job's own dock (Job · Diary · Scope · Vals around the capture key) */
+const dock = () => document.querySelector<HTMLElement>('nav.nav')
+const week = () => screen.queryByRole('region', { name: 'The week across all jobs' })
+
+beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 }))) })
+afterEach(async () => { cleanup(); vi.unstubAllGlobals(); vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 }))); history.replaceState(null, '', '/'); await wipeLocal() })
+afterAll(() => { vi.unstubAllGlobals() })
+
+describe('phone tabs: Site · Jobs · Plan', () => {
+  it('the jobs list has the tabs with Jobs current; the week line has moved to Plan', async () => {
+    wide(false)
+    await db.putJob(job())
+    await db.putDiary(todo())
+    render(<App />)
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    expect(current()).toEqual(['Jobs'])
+    expect(['Site', 'Jobs', 'Plan'].map(n => tab(n).textContent)).toEqual(['Site', 'Jobs', 'Plan'])
+    expect(week()).toBeNull()
+
+    click(tab('Plan'))
+    const w = await screen.findByRole('region', { name: 'The week across all jobs' })
+    expect(within(w).getByText('Meet Dave about the bathroom')).toBeTruthy()   // late, from 2020
+    expect(current()).toEqual(['Plan'])
+    expect(screen.queryByRole('button', { name: /^Windsor Road/ })).toBeNull()   // the list isn't on Plan
+
+    click(tab('Jobs'))
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    expect(week()).toBeNull()
+  })
+
+  it('Plan with nothing in the week says so', async () => {
+    wide(false)
+    await db.putJob(job())
+    render(<App />)
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    click(tab('Plan'))
+    expect(await screen.findByText(/Nothing planned this week/)).toBeTruthy()
+  })
+
+  it('Site opens the last job used on its site tab, Site current; with none ever it stays on Jobs', async () => {
+    wide(false)
+    await db.putJob(job())
+    render(<App />)
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    click(tab('Site'))   // never opened a job: still the list
+    expect(current()).toEqual(['Jobs'])
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
+
+    // open the job, come back to the list: Site remembers it
+    click(screen.getByRole('button', { name: /Windsor Road/ }))
+    await waitFor(() => expect(dock()).toBeTruthy())
+    click(screen.getByRole('button', { name: 'Jobs' }))
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    click(tab('Site'))
+    expect(await screen.findByRole('button', { name: 'Tap to talk' })).toBeTruthy()
+    expect(current()).toEqual(['Site'])
+    expect(dock()).toBeNull()   // the tabs take the job dock's place
+    expect(new URLSearchParams(location.search).get('tab')).toBe('site')
+
+    // from site: Plan, then Site again, then Change → Jobs
+    click(tab('Plan'))
+    await waitFor(() => expect(current()).toEqual(['Plan']))
+    click(tab('Site'))
+    await screen.findByRole('button', { name: 'Tap to talk' })
+    click(screen.getByRole('button', { name: /Change/ }))
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    expect(current()).toEqual(['Jobs'])
+  })
+
+  it('Site with the last job deleted → the jobs list, Jobs current', async () => {
+    wide(false)
+    await db.putJob(job({ id: 'other', name: 'Other Street' }))
+    localStorage.setItem('mastor.place', JSON.stringify({ job: null, last: 'gone', tabs: {} }))
+    render(<App />)
+    await screen.findByRole('button', { name: /Other Street/ })
+    click(tab('Site'))
+    expect(current()).toEqual(['Jobs'])
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
+  })
+
+  it('tapping a job on Jobs opens its meeting view with the job dock, not the tabs', async () => {
+    wide(false)
+    await db.putJob(job())
+    render(<App />)
+    click(await screen.findByRole('button', { name: /Windsor Road/ }))
+    await waitFor(() => expect(dock()).toBeTruthy())
+    expect(within(dock()!).getByRole('button', { name: 'Job' }).getAttribute('aria-current')).toBe('page')
+    expect(tabs()).toBeNull()
+  })
+
+  it('wide screen: no tabs, the week line stays on the jobs list', async () => {
+    wide(true)
+    await db.putJob(job())
+    await db.putDiary(todo())
+    render(<App />)
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    expect(tabs()).toBeNull()
+    expect(within(week()!).getByText('Meet Dave about the bathroom')).toBeTruthy()
+  })
+
+  it('an operative gets the same three tabs, and no £ on Plan', async () => {
+    wide(false)
+    await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
+    await db.putJob(job())
+    await db.putDiary(todo())
+    render(<App />)
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    expect(within(tabs()!).getAllByRole('button').map(b => b.textContent)).toEqual(['Site', 'Jobs', 'Plan'])
+    click(tab('Plan'))
+    await screen.findByText('Meet Dave about the bathroom')
+    expect(document.body.textContent).not.toContain('£')
+  })
+})

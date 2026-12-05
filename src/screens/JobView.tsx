@@ -34,6 +34,7 @@ import { offerUndo } from '../lib/undo'
 import { useWide } from '../lib/useWide'
 import { isWide } from '../lib/wide'
 import { SiteTab } from './SiteTab'
+import { AppTabs } from '../components/AppTabs'
 
 
 export type Tab = 'home' | 'site' | 'diary' | 'scope' | 'vos' | 'vals' | 'ask'
@@ -201,7 +202,10 @@ const NAV: { tab: Tab; label: string; Icon: (p: { size?: number }) => JSX.Elemen
 
 export function JobView(p: {
   job: Job; vos: Variation[]; scope: ScopeItem[]; vals: Valuation[]
-  onBack: () => void; onSetup: () => void; onUpdateJob: (j: Job) => void; onLogVariation: (house?: string) => void; onImportVo: () => void; onVoRegister: () => void; onEditVariation: (v: Variation) => void
+  onBack: () => void
+  /** a phone's bottom tabs on the site tab (it has them in place of the job's dock): the jobs list, the week */
+  onJobs?: () => void; onPlan?: () => void
+  onSetup: () => void; onUpdateJob: (j: Job) => void; onLogVariation: (house?: string) => void; onImportVo: () => void; onVoRegister: () => void; onEditVariation: (v: Variation) => void
   onToggleVo: (v: Variation) => void; onToggleScope: (i: ScopeItem) => void; onClaimMany: (items: ScopeItem[]) => void; onClearUnclaimed: (items: ScopeItem[]) => void; onDeleteScope: (items: ScopeItem[]) => void; onAddScope: () => void; onEditScope: (i: ScopeItem) => void; onImportScope: () => void; onCheckRates?: () => void; onEvidence: () => Promise<void>
   onIssue: (v: Valuation) => Promise<Valuation>; onUndoSend?: (before: Valuation) => void; onReview: (v: Valuation, note?: string) => void; onDeleteOpenVal: (v: Valuation) => void; onPaid: (v: Valuation) => void; onCertificate: (v: Valuation) => Promise<void>; onCreateInvoice: (v: Valuation) => void; onInvoicePdf: (v: Valuation) => Promise<void>
   costs: Cost[]; dayRate?: number | null; onCosts: () => void
@@ -266,7 +270,7 @@ export function JobView(p: {
         {tab !== 'site' && <Hero job={job} compact={tab !== 'home'} rail={jobRail(job, scope, vals, vos, access.money, p.diary)} onBack={onBack} onSetup={onSetup} onClerk={() => setTab('ask')} inClerk={tab === 'ask'} />}
         {tab === 'site' && <SiteTab job={job} error={capErr}
           alerts={jobAlerts(job, scope, vos, vals, p.orders, Date.now(), p.diary).alerts} onOpenAlert={a => setTab(a.place === 'gap' || a.place === 'setup' ? 'home' : a.place)}
-          onVoice={() => setQuickVoice(true)} onPhoto={f => quickAdd(f, 'photo')} onDayworks={() => p.onDayworks(true)} onJobs={onBack}
+          onVoice={() => setQuickVoice(true)} onPhoto={f => quickAdd(f, 'photo')} onDayworks={() => p.onDayworks(true)} onJobs={p.onJobs ?? onBack}
           more={[
             { label: 'Video', file: { accept: 'video/*', onFile: f => quickAdd(f, 'video') } },
             { label: 'Variation', onClick: () => onLogVariation() },
@@ -297,7 +301,8 @@ export function JobView(p: {
       {/* the tabs share the dock evenly around a middle column for the + key, which sits in a scoop cut into the dock's
           top edge; the open tab rises into a second, smaller scoop that slides to whichever tab you tap (Dock.tsx).
           On the narrowest phones and the desktop rail the dock is a plain bar and the slot and scoops aren't shown. */}
-      {(() => {
+      {/* on a phone the site tab is one of the app's own three (Site · Jobs · Plan); every other tab keeps the job's dock */}
+      {tab === 'site' && !wide ? <AppTabs at="site" onSite={() => {}} onJobs={p.onJobs ?? onBack} onPlan={p.onPlan ?? onBack} /> : (() => {
         const slot = captureSlot(nav.length)
         const at = nav.findIndex(n => n.tab === tab)
         const cells = nav.map(({ tab: t, label: navLabel, Icon }) => { const label = t === 'scope' && job.kind === 'orders' ? 'Orders' : navLabel; return (

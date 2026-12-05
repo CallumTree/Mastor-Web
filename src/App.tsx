@@ -6,7 +6,7 @@ import { OrderSheet } from './screens/Orders'
 import { CreateInvoiceSheet, SettingsSheet } from './screens/Settings'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { blankSettings, type CompanySettings, type Cost, type Dayworks, type DiaryEntry, type Job, type JobDocument, type ScopeItem, type SiteSuggestion, type Valuation, type Variation, type WorkOrder } from './lib/types'
-import { lastTab, setPlace, startJob } from './lib/place'
+import { lastJob, lastTab, setPlace, startJob } from './lib/place'
 import { db, nextVoNumber, rates, uid } from './lib/db'
 import { dayKey } from './lib/dates'
 import { buildDayworksPdf, dayworksVariation, dwRef } from './lib/dayworks'
@@ -133,6 +133,11 @@ export default function App() {
   const [openId, setOpenIdState] = useState<string | null>(startJob)
   // a job opens on the tab you last used in it, unless something asks for a particular one (an alert: Vals)
   const setOpenId = (id: string | null, tab: string | null = null) => { setOpenIdState(id); setPlace({ job: id, tab: tab ?? (id ? lastTab(id) : null) }) }
+  // a phone's bottom tabs away from a job: the list (Jobs) or the week (Plan); Site opens the last job used, on its
+  // capture screen (none ever, or since deleted: the list)
+  const [home, setHome] = useState<'jobs' | 'plan'>('jobs')
+  const toSite = () => { const id = lastJob(); if (id && jobs.some(j => j.id === id)) setOpenId(id, 'site'); else { setHome('jobs'); setOpenId(null) } }
+  const toHome = (v: 'jobs' | 'plan') => { setHome(v); setOpenId(null) }
   const [jobForm, setJobForm] = useState<'new' | 'edit' | null>(null)
   const [newJob, setNewJob] = useState<boolean | File[]>(false)   // files: chosen with New job on the jobs list
   const [logging, setLogging] = useState(false)
@@ -322,7 +327,7 @@ export default function App() {
         <Suspense fallback={null}><Dashboard jobs={jobs} scope={scope} vos={vos} vals={vals} costs={costs} diary={diary} orders={orders} dayRate={settings?.labourDayRate} onBack={() => setShowDash(false)} onOpenJob={j => { setShowDash(false); setOpenId(j.id) }} /></Suspense>
       ) : job ? (
         <JobView job={job} vos={jobVos} scope={jobScope} vals={jobVals}
-          onBack={() => setOpenId(null)} onSetup={() => setJobForm('edit')} onUpdateJob={j => { void act(j.id, ['jobs'], () => db.putJob(j), () => setJobs(js => js.map(x => (x.id === j.id ? j : x)))) }}
+          onBack={() => setOpenId(null)} onJobs={() => toHome('jobs')} onPlan={() => toHome('plan')} onSetup={() => setJobForm('edit')} onUpdateJob={j => { void act(j.id, ['jobs'], () => db.putJob(j), () => setJobs(js => js.map(x => (x.id === j.id ? j : x)))) }}
           onLogVariation={h => { setLogHouse(h ?? null); setLogging(true) }} onEditVariation={setEditing}
           onToggleVo={v => { void act(job.id, ['vos', 'vals'], () => toggleVariation(v, jobVals), () => {
             // the tick shows at once when it's known where it goes; the first tick of a month opens the valuation first
@@ -406,7 +411,7 @@ export default function App() {
           }).then(r => { if (!r) throw new Error('not saved') })}
           readNote={readNote} />
       ) : (
-        <JobsList jobs={jobs} scope={scope} vos={vos} orders={orders} diary={diary} onOpen={j => setOpenId(j.id)}
+        <JobsList jobs={jobs} scope={scope} vos={vos} orders={orders} diary={diary} onOpen={j => setOpenId(j.id)} view={home} onView={setHome} onSite={toSite}
           setup={access.money ? [
             { key: 'company', label: 'Your company details', hint: 'Name, address, VAT number and bank details: they go on every invoice.', done: !missingForInvoice(settings).length, onClick: () => setSettingsOpen(true) },
             { key: 'rates', label: 'Your schedule of rates', hint: 'Import the SoR you price from, so lines and VOs are checked against it.', done: books.length > 0, onClick: () => setRatesOpen(true), skip: 'We don’t use one' },

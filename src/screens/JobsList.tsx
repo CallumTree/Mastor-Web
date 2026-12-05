@@ -9,13 +9,17 @@ import { Plate } from '../components/Sign'
 import { WeekLine, type WeekAlert } from './Plan'
 import { useAccess } from '../lib/access'
 import { SetupList, type SetupStep } from '../components/Setup'
+import { AppTabs } from '../components/AppTabs'
+import { useWide } from '../lib/useWide'
+import { weekLine } from '../lib/plan'
+import { dayKey } from '../lib/dates'
 
 /**
  * Jobs — the site board. Black head with the wordmark; every job a row with what it needs shown as
  * signs (red = blocks invoicing, yellow = needs doing). Same list on a phone and a laptop: rows on a
  * phone, a ruled schedule with columns from 1024px.
  */
-export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alerts = [], setup, onOpen, onOpenLine, onToggle, onNew, onByHand, onDashboard, onSettings }: {
+export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alerts = [], setup, onOpen, onOpenLine, onToggle, onNew, onByHand, onDashboard, onSettings, view = 'jobs', onView, onSite }: {
   jobs: Job[]; scope?: ScopeItem[]; vos: Variation[]; orders?: WorkOrder[]; diary?: DiaryEntry[]; onOpen: (j: Job) => void
   /** Mastor's own urgent items per job, for the week (office only) */
   alerts?: WeekAlert[]
@@ -25,18 +29,27 @@ export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alert
   onOpenLine?: (j: Job, tab?: string) => void; onNew: (files: File[]) => void; onByHand: () => void; onDashboard: () => void; onSettings: () => void
   /** a new firm's first steps (office only), until they're done */
   setup?: SetupStep[]
+  /** a phone's bottom tab: the list (Jobs) or the week across all jobs (Plan). The wide screen shows both together. */
+  view?: 'jobs' | 'plan'; onView?: (v: 'jobs' | 'plan') => void
+  /** a phone's Site tab: the last job used, on its capture screen */
+  onSite?: () => void
 }) {
   const sorted = [...jobs].sort((a, b) => (a.status === b.status ? b.createdAt - a.createdAt : a.status === 'Active' ? -1 : 1))
   const active = sorted.filter(j => j.status === 'Active').length
   const { money: m } = useAccess()
+  const wide = useWide()
+  // on a phone the list and the week are two tabs; the office's wide screen has the week above the list
+  const plan = !wide && view === 'plan', list = wide || view === 'jobs'
+  const week = <WeekLine jobs={jobs} entries={diary} alerts={alerts} onToggle={onToggle} onOpen={(id, tab) => { const j = jobs.find(x => x.id === id); if (j) (onOpenLine ? onOpenLine(j, tab) : onOpen(j)) }} />
+  const quietWeek = plan && !weekLine(jobs, diary, dayKey(), { money: m }).count && !(m && alerts.length)
 
   return (
-    <main className="cover">
+    <main className={'cover' + (onView && onSite && !wide ? ' with-tabs' : '')}>
       <header className="cover-head">
         <div className="cover-head-in">
           <button onClick={onSettings} aria-label="Settings" className="icon-btn on-dark"><IconCog size={22} /></button>
           <div className="cover-mark">
-            <h1 className="sr-only">Mastor — your jobs</h1>
+            <h1 className="sr-only">{plan ? 'Mastor — the week' : 'Mastor — your jobs'}</h1>
             <Wordmark />
             <div className="cover-sub">{sorted.length ? `${active} active job${active === 1 ? '' : 's'}` : 'Site · Variations · Valuations'}</div>
           </div>
@@ -46,8 +59,10 @@ export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alert
       </header>
 
       <div className="cover-body">
+        {plan && (quietWeek ? <div className="cover-empty">Nothing planned this week. To-dos and key dates added on a job’s line show here.</div> : week)}
+        {list && <>
         {m && setup && <SetupList steps={setup} />}
-        {sorted.length > 0 && <WeekLine jobs={jobs} entries={diary} alerts={alerts} onToggle={onToggle} onOpen={(id, tab) => { const j = jobs.find(x => x.id === id); if (j) (onOpenLine ? onOpenLine(j, tab) : onOpen(j)) }} />}
+        {wide && sorted.length > 0 && week}
         {sorted.length > 0 ? (
           <section className="jobs" aria-label="Jobs">
             <div className="jobs-head" aria-hidden="true"><span>Job</span><span>Client</span><span className="num">{m ? 'Contract' : ''}</span><span>Needs</span><span>Status</span></div>
@@ -80,7 +95,9 @@ export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alert
           </label>
           <button className="linkish tap new-hand" onClick={onByHand}>Set it up by hand</button>
         </div>}
+        </>}
       </div>
+      {onView && onSite && <AppTabs at={view} onSite={onSite} onJobs={() => onView('jobs')} onPlan={() => onView('plan')} />}
     </main>
   )
 }

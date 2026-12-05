@@ -19,6 +19,8 @@ describe('the right place', () => {
     await db.putValuation({ id: 'v1', jobId: 'jr', number: 1, status: 'Issued', createdAt: 1, issuedAt: Date.now() - 40 * DAY, review: { sentAt: Date.now() - 40 * DAY, rounds: 1 } } as never)
 
     render(<App />)
+    // on a phone the week is the Plan tab
+    click(within(await screen.findByRole('navigation', { name: 'Mastor' })).getByRole('button', { name: 'Plan' }))
     const week = await screen.findByRole('region', { name: 'The week across all jobs' })
     click(within(week).getByRole('button', { name: /VAL I waiting \d+ days/ }))
     // straight to Vals, not the Diary

@@ -4,7 +4,7 @@
  * photo leaves the VO's evidence intact.
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, within, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 // jsdom has no image decoding, so photos are stored as-is (the real app resizes them first)
 vi.mock('../src/lib/photos', async orig => {
@@ -88,6 +88,9 @@ describe('site diary', () => {
     expect(await screen.findByRole('button', { name: /^Note$/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /diary note|job note/i })).toBeNull()
     click(screen.getByRole('button', { name: 'More' }))
+    // on a phone the site tab has the app's tabs (Site · Jobs · Plan) in place of the job's dock: back in through Jobs
+    click(within(screen.getByRole('navigation', { name: 'Mastor' })).getByRole('button', { name: 'Jobs' }))
+    click(await screen.findByRole('button', { name: /Diary Close/ }))
     nav('diary')
     await openToday()
     await screen.findByText(/^(Today|Yesterday) · /)

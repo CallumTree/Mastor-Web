@@ -62,6 +62,8 @@ describe('the job line', () => {
 
     // …the jobs screen has the week across all jobs
     click(screen.getByRole('button', { name: /Jobs/ }))
+    // on a phone the week is the Plan tab
+    click(within(await screen.findByRole('navigation', { name: 'Mastor' })).getByRole('button', { name: 'Plan' }))
     const week = await screen.findByRole('region', { name: 'The week across all jobs' })
     expect(within(week).getByText('Kitchen refit starts')).toBeTruthy()
     click(within(week).getByText('Kitchen refit starts'))

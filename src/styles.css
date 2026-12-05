@@ -478,6 +478,15 @@ label.row { cursor: pointer; }
 .banner { background: var(--slate); color: var(--meta); font-size: 13px; text-align: center; padding: 7px 10px; border-bottom: 1px solid var(--rule); }
 .banner .linkish { color: var(--white); }
 
+/* ---------- a phone's bottom tabs: Site · Jobs · Plan (the canvas's flat bar: ruled top, words only, the open one white) ---------- */
+.app-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--void); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+.app-tabs button { min-height: 60px; background: none; border: 0; color: var(--meta); font-family: var(--font-words); font-size: 13px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; position: relative; }
+.app-tabs button:hover { color: var(--ink-2); }
+.app-tabs button.on { color: var(--white); }
+.app-tabs button.on::before { content: ""; position: absolute; top: -1px; left: 50%; width: 28px; height: 2px; margin-left: -14px; background: var(--cyan); }
+.app-tabs button:focus-visible { outline: 2px solid var(--white); outline-offset: -4px; }
+.cover.with-tabs .cover-body { padding-bottom: calc(60px + env(safe-area-inset-bottom) + 32px); }
+
 /* ---------- cover and sign-in ---------- */
 .cover { min-height: 100vh; background: var(--void); display: flex; flex-direction: column; }
 .cover-head { position: relative; background: var(--void); color: var(--white); border-bottom: 1px solid var(--rule); }
