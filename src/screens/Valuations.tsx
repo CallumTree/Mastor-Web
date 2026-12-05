@@ -282,7 +282,7 @@ function ValWeek({ rhythm: r, onWait, onUndo }: { rhythm: NonNullable<ReturnType
   const ago = r.last ? Math.floor((Date.now() - r.last.issuedAt!) / 864e5) : 0
   const when = r.state === 'due' ? 'This week' : r.state === 'late' ? `Late · was due ${weekText(r)}` : r.state === 'soon' ? 'Starts in a few days' : r.waited ? 'Moved on a month' : `First week of the month · under ${VAL_MIN_DAYS === 14 ? 'two' : VAL_MIN_DAYS / 7} weeks’ work waits`
   return (
-    <div aria-label="Valuation week"><Panel className={'val-week' + (r.state === 'due' || r.state === 'late' ? ' now' : '')}>
+    <div role="group" aria-label="Valuation week"><Panel className={'val-week' + (r.state === 'due' || r.state === 'late' ? ' now' : '')}>
       <div className="val-week-c">
         <div className="label">Last sent</div>
         <div className="val-week-n">{r.last ? <><span><span className="ref-roman">{valRef(r.last.number)}</span> ·</span> <span>{day(r.last.issuedAt!)}</span></> : 'None yet'}</div>

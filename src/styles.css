@@ -266,6 +266,8 @@ label.btn { cursor: pointer; }
 .kit-panel.clip { overflow: hidden; }
 .kit-panel.val-card { padding: 12px; }
 .kit-panel.val-week { padding: 12px 14px; }
+.kit-panel .kit-panel.ledger { box-shadow: none; background: none; border: 0; padding: 0; }   /* a ledger inside a valuation card: one frame, one shadow */
+.kit-panel .label { color: var(--meta); }
 .ledger-in { display: grid; gap: 10px; }
 .lg-rows { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
 .lg-head { display: grid; gap: 10px; }
