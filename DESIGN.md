@@ -1,6 +1,6 @@
 ---
 name: Mastor
-description: Job money for small UK builders, drawn like a technical drawing. Near-black ink, dark panels and hairlines carry the structure, drafting white carries the facts, and two signals do all the work: blueprint cyan for what is selected, surveyor gold for what needs you.
+description: Job money for small UK builders, in three levels. Site is flat and capture-first, the meeting view is a ring and three figures to show a client, the office (1024px and up) is lit panels on a glow. Near-black ground, white facts, tabular mono figures, and two signals: cyan for what is selected, gold for what needs you.
 colors:
   ground: "#05070C"
   panel: "#0A0E18"
@@ -220,21 +220,29 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Drawing Office"**
+**Creative North Star: "Flat where you work, lit where you look"**
 
-The app is drawn like a technical drawing. The ground is near-black ink, panels are dark, and every line is a drafting hairline. Each data block is drawn twice, its own edge and a bounding box 3px outside it, the way a title block sits on a sheet. Facts are in drafting white; dimensions and notes are in slate. Figures, refs and codes are set in a tabular mono so a column of money lines up to the penny, and labels are short uppercase markings tracked wide.
+Mastor is one set of tokens used at three levels, each for a different person in a different place. The ground is near-black, facts are white, notes are slate, and figures, refs and codes are set in a tabular mono so a column of money lines up to the penny. Labels are short uppercase markings tracked wide. The wordmark stays: MΛSTΘR in Cinzel, the copper arch, Roman numerals for valuations and VOs.
 
-Two signals do all the work, the drafting office's own: blueprint cyan is the selection (the next step and the one live thing, variations, a record Claude changed, progress, ticks into the valuation) and surveyor gold is the mark that needs you (overdue, to-do, caution, recording). Overdue and to-do share gold, so the sign's shape tells them apart: a disc with a bar for overdue, a triangle for to-do. Done is drafting white. The primary action is a white block; everything else is outlined in slate.
+Two signals do the work: cyan is the selection (the next step, the one live thing, variations, a record Claude changed, progress, ticks into the valuation) and gold is what needs you (overdue, to-do, caution, recording). Overdue and to-do share gold, so the sign's shape tells them apart: a disc with a bar for overdue, a triangle for to-do. Done is white. The primary action is a white block; everything else is outlined in slate.
 
-The user chose this world in November 2026 from three dark directions, after the field-instrument look. The brand stays: the MΛSTΘR wordmark in Cinzel, the copper arch, Roman numerals for valuations and VOs.
+### The three levels
+
+| Level | Where | Look | What it shows |
+| :--- | :--- | :--- | :--- |
+| **Site** | a phone, on the job (`SiteTab`) | flat; no glow, no lit panels, no motion; high contrast for sunlight | capture first: the job's name, **Tap to talk** (the one big control, its aura the only light), Photo, Dayworks, then **one** site alert and More |
+| **Meeting** | the job's first tab, any screen (`MeetingHead`) | glow behind a ring and three tiles | a `ProgressRing`, three `FigureTile`s (Job value, Agreed, Still to claim, all to the penny), then **Needs you** with an (i) on each. An operative gets the ring (lines done) and no money |
+| **Office** | 1024px and up (`OfficeOverview`) | lit tiles on a glow layer | the hero "still to claim", four lit tiles with the light leak on the right edge, a jobs panel with a progress bar each, a **Needs you** panel with the week, and one chart (money agreed per month) |
+
+Below 1024px the office level does not exist: a phone gets the jobs list, and Site · Jobs · Plan along the foot. Everything else in the app (scope, VOs, valuations, diary, plan, settings, sheets) is the flat ledger described below, which is shared by all three levels.
 
 **Key Characteristics:**
-- Near-black ground; dark panels; 1px hairlines; no shadows
-- Every data block drawn twice: its edge and a bounding box 3px outside
+- Near-black ground; dark panels; 1px hairlines; no shadow or glow on site, in the ledgers or in sheets
+- Light only where there is time to look: the meeting view and the office, never behind text
 - Two signals: cyan for the selection, gold for what needs you; done is white
 - Tabular mono for every figure, code, ref, quantity and date number
 - Uppercase micro-labels tracked at 0.08em; section heads are cyan title lines over a hairline
-- The one live thing on a screen, always something you can act on, is marked at its corners in cyan, like a selection in a drawing program. A figure is a reading and is never marked
+- The one live thing on a screen, always something you can act on, is marked at its corners in cyan. A figure is a reading and is never marked
 
 ## Colors
 
@@ -252,7 +260,8 @@ A drafting sheet with two signals; every neutral leans blue.
 
 ### Neutral
 - **Ground** (#05070C): the ground, inputs, the inside of a status tag.
-- **Light-leak hues** (cyan #38BDF8, violet #818CF8, teal #2DD4BF, copper #EA783C): a corner glow on lit office panels only. The drafting grid is gone; Cyan Lit (#7DD3FC) is cyan's brighter end.
+- **Light-leak hues** (cyan #38BDF8, violet #818CF8, teal #2DD4BF, copper #EA783C): the light leak on a lit kit panel (`Lit`: cyan, violet, teal, copper; gold is the Needs you panel's own tint), office and meeting only. Cyan Lit (#7DD3FC) is cyan's brighter end.
+- **Kit tokens** (`:root`): Track #172033 (a bar's empty part), Edge Soft #1C2333 (alert dividers), Edge Button #2B3447 (the (i)'s edge), Card In #111726 (the open note), Beam #F0F9FF and Halo #E0F2FE (the glow layer's beam and horizon). Used by `.kit-*` rules only.
 - **Panel** (#0A0E18): panels, the dock and rail, sheets.
 - **Panel Raised** (#0F1626): an open, hovered or hot row; Clerk's "you said" block.
 - **Hairline** (#232B3B): dividers, panel edges and the bounding boxes.
@@ -267,9 +276,9 @@ A drafting sheet with two signals; every neutral leans blue.
 
 **The Shape Carries It Rule.** Overdue and to-do are both gold, so they are never told apart by colour: overdue is a disc with a bar, to-do a triangle, the next step a cyan disc with an arrow, done a white square with a tick. Every sign also has its word for screen readers.
 
-**The Drawn Twice Rule.** A block you work in (panel, action row, job list, title block) carries a 1px Hairline bounding box 3px outside its own edge. A block inside a sheet or inside another block is drawn once. The money ledger is never boxed: it's a reading, not a window.
+**The Drawn Twice Rule (ledgers, not kit panels).** A block you work in (panel, action row, job list, title block) carries a 1px Hairline bounding box 3px outside its own edge. A block inside a sheet or inside another block is drawn once. The money ledger is never boxed: it's a reading, not a window.
 
-**The Drafting Sheet Rule.** The app and the front page are dark only (`color-scheme: only dark`); the front page carries the same tokens in `src/landing/landing.css` (its brief: `.impeccable/surfaces/src-landing-landing-tsx.md`). The client's PDFs stay print-white.
+**The Dark Only Rule.** The app and the front page are dark only (`color-scheme: only dark`); the front page carries the same tokens in `src/landing/landing.css` (its brief: `.impeccable/surfaces/src-landing-landing-tsx.md`). The client's PDFs stay print-white.
 
 ## Typography
 
@@ -307,16 +316,31 @@ One column on a phone (16px gutters, 720px max), a 104px rail and a 960px column
 
 ## Elevation & Depth
 
-Flat. Depth is told by value and by drawing: Ground, Panel, Panel Raised for what is open, hovered or hot, the bounding box around each data block, and the one dim, Scrim (black at 72%, never milky), under sheets. The only shadow in the app is a drop shadow under the white play mark laid over a video frame.
+Flat on site and in the ledgers; lit in the kit (office and meeting). Outside the kit depth is told by value and by drawing: Ground, Panel, Panel Raised for what is open, hovered or hot, the bounding box around each data block, and the one dim, Scrim (black at 72%, never milky), under sheets. Outside the kit the only shadow is a drop shadow under the white play mark laid over a video frame. Inside it, the glow and soft panel shadow are the kit's (see The Glow Rules).
 
 ### Named Rules
-**The No Glow Rule.** Signals are flat fills and flat lines. No glow, no blur, no glass, and no smooth gradient anywhere: the only gradients are hard-edged patterns (the dashed open-valuation segment of the rail, the corner marks, scale bars).
+**The Glow Rules.** Glow belongs to the kit and to two levels only.
+- Office and meeting only. Site screens carry no `GlowLayer` and no `lit` panel (`tests/guardrails.test.ts` fails the build if a `Site*.tsx` screen does). The flat ledgers, sheets, dock and forms stay flat: no glow, no blur, no glass, no smooth gradient outside `.kit-*` rules.
+- Never behind text. Panels and tiles are opaque, and the glow paints beneath everything in its host (see GlowLayer below). Text that sits straight on the glow, outside a panel, is a bug.
+- The glow itself is the beam, the haze and the horizon line, plus the lit tile leaks, the ring's arc and the filled part of a progress bar. Nothing else glows, and nothing pulses.
 
 ## Shapes
 
 Drafted corners: 0px for tags, chips and thumbnails, 1px for inputs, 2px for panels, buttons, rows, sheets and the dock. Squares replace circles everywhere except the sign marks (the overdue and next-step discs are sign shapes, kept so meaning never rests on colour alone): the job line's day nodes, status dots and the "cancelled" mark are squares. Every line is 1px.
 
 ## Components
+
+### The Kit (`src/components/Kit.tsx`, `AlertRow.tsx`; `.kit-*` in styles.css)
+Used by the meeting view and the office overview; the site screen takes only the alert list and the talk button.
+- **Panel:** an opaque, softly rounded (22px) container with a 1px Slate edge on a Panel Raised to Panel gradient. `lit` adds the light leak in one corner (cyan, violet, teal, copper, gold).
+- **FigureTile:** a Panel holding an uppercase label, a mono value (28px) and an optional note. The leak sits on the tile's right edge, so it never reaches the figure. Money is in pence.
+- **ProgressBar:** a 100% track with a cyan fill; `glow` lights the fill (office jobs panel). **ProgressRing:** a 220px ring, cyan to violet arc, with `role="img"` and the label "35% agreed" (or "done" for an operative).
+- **GlowLayer:** the beam, wash, haze and horizon, absolutely placed. Contract: its parent must carry `kit-glow-host` (`position: relative; isolation: isolate`), which keeps the layer at `z-index: -1` beneath all content, positioned or not.
+- **AlertList:** one line per alert: the short trade term in its tone (gold for stop and warn, white for do), an (i) button ("What this means", one open at a time). Opening it shows the plain-English sentence and, under it, "Next: " and the figures-and-step hint. The row itself still goes where the alert is dealt with.
+- **Tap to talk:** a 208px white disc with a cyan aura (`.kit-talk`); tap to record, tap again to stop. The only light on the site screen.
+
+### The Alert Wording Rule
+Every alert is two things: a **short term** a builder knows on sight ("No PO", "BoQ over PO", "VO unpriced", fits one line) and **one plain-English sentence** that says what it means and what to do. The term is the row; the sentence is the (i); the figures and next step are the "Next:" line. Claude reads the same sentence. No jargon in the sentence unless it is explained in it (BoQ becomes "priced work list (BoQ)"). `jobAlerts` in `src/lib/alerts.ts` is the one source; `tests/alerts.test.ts` holds the wording.
 
 ### Buttons
 - **Shape:** 2px corners, 52px tall, full width on a phone.
@@ -372,7 +396,8 @@ Drafted corners: 0px for tags, chips and thumbnails, 1px for inputs, 2px for pan
 - 0px corners, Slate Edge outline, white type; the chosen one is a white block. The two-way switch is the same, divided by a Slate Edge rule. Every chip is 44px tall, the small ones included: a filter or a per-trade Tick all is tapped in gloves too.
 
 ### Navigation
-- **Phone (360px and up): the scooped dock.** A Panel dock edged in Slate Edge, flat, square-cornered, its outline drawn as one path (`src/components/Dock.tsx`) so the scoops are part of its edge. Its four tabs, Home, Diary, Scope and Vals (three for operatives), share it around a middle column of their own for the capture key. The capture key is a 60px Blueprint Cyan disc with an ink plus, sitting in a scoop cut into the dock's top edge that follows its circle with a 5px gap and rounded shoulders: the one thing you can always do. The open tab rises into a second, smaller scoop: its icon in a 44px Panel disc ringed 2px in cyan, its label white below; inactive tabs are Slate Note icon and label. Tap a tab and its scoop slides across (280ms, eased out, frame by frame); side by side, the two scoops run into one edge. While the page scrolls the + sinks and its scoop closes flat, both returning when it stops; with Clerk open there's no + and no open tab, so the dock is a plain bar. Reduced motion: everything jumps to place. No shadow anywhere (the round shapes are the capture key and the open-tab disc, by the owner's choice: the look of the 8 Nov reference). Under 360px, and as the desktop rail, the dock is the plain bar: tabs evenly spaced, a 22×2px cyan marker sliding along its bottom edge, the + key standing on its top edge. When the + opens the capture menu, the menu rises behind it and the plus turns a quarter and a half into an × (300ms) that closes the menu where the thumb already is. Clerk sits in the job's header beside Job setup, not in the dock.
+- **Phone, away from a job: Site · Jobs · Plan.** Three tabs along the foot (`AppTabs`): Site opens the last job on its capture screen, Jobs is the list, Plan is the week across all jobs. The current one carries a 2px cyan marker over its word. On the office's wide screen there are none: the overview holds all three.
+- **Phone, inside a job (the job's own tabs): the scooped dock.** A Panel dock edged in Slate Edge, flat, square-cornered, its outline drawn as one path (`src/components/Dock.tsx`) so the scoops are part of its edge. Its four tabs, Home, Diary, Scope and Vals (three for operatives), share it around a middle column of their own for the capture key. The capture key is a 60px Blueprint Cyan disc with an ink plus, sitting in a scoop cut into the dock's top edge that follows its circle with a 5px gap and rounded shoulders: the one thing you can always do. The open tab rises into a second, smaller scoop: its icon in a 44px Panel disc ringed 2px in cyan, its label white below; inactive tabs are Slate Note icon and label. Tap a tab and its scoop slides across (280ms, eased out, frame by frame); side by side, the two scoops run into one edge. While the page scrolls the + sinks and its scoop closes flat, both returning when it stops; with Clerk open there's no + and no open tab, so the dock is a plain bar. Reduced motion: everything jumps to place. No shadow anywhere (the round shapes are the capture key and the open-tab disc, by the owner's choice: the look of the 8 Nov reference). Under 360px, and as the desktop rail, the dock is the plain bar: tabs evenly spaced, a 22×2px cyan marker sliding along its bottom edge, the + key standing on its top edge. When the + opens the capture menu, the menu rises behind it and the plus turns a quarter and a half into an × (300ms) that closes the menu where the thumb already is. Clerk sits in the job's header beside Job setup, not in the dock.
 - **Desktop:** the same as a 104px Panel rail with a Hairline edge; the current tab carries a 2px cyan bar on its left, which slides down the rail. The capture disc heads the rail; its menu keeps its own ×.
 
 ### The Job Header and Certified Rail (signature)
@@ -445,7 +470,7 @@ Motion explains a change you made or that arrived; nothing plays when a screen f
 - **Do** set every figure, amount, code, ref and quantity in JetBrains Mono with tabular numerals.
 - **Do** keep to two signals: cyan for the selection, gold for what needs you; done is white.
 - **Do** let the sign's shape carry the difference between overdue and to-do.
-- **Do** draw each data block twice: its edge and a Hairline bounding box 3px outside.
+- **Do** give a ledger panel (`.panel`, `.card`, `.jobs`) its Hairline bounding box 3px outside; kit panels are drawn once.
 - **Do** make the screen's primary action the white block, and outline everything else in Slate Edge (#64748B).
 - **Do** mark the one live thing on a screen at its corners in cyan, and only that thing.
 - **Do** keep small text at Slate Note (#94A3B8) or brighter, 13px or larger.
@@ -453,7 +478,7 @@ Motion explains a change you made or that arrived; nothing plays when a screen f
 ### Don't:
 - **Don't** add a third signal colour, or colour anything to decorate.
 - **Don't** use #64748B for text: it is an edge colour.
-- **Don't** add shadows, glows, blur or glass; depth is value and drawing.
+- **Don't** add shadows, glows, blur or glass outside the kit, and never put glow on a site screen or behind text.
 - **Don't** use Mono for words, labels, headings or Roman refs.
 - **Don't** round corners past 2px or draw pills.
 - **Don't** add a kicker or eyebrow label above a heading.
@@ -461,10 +486,10 @@ Motion explains a change you made or that arrived; nothing plays when a screen f
 
 ## Guardrails (enforced)
 Set by the owner on 4 Nov 2026 as zero tolerance, and checked on every test run by `tests/guardrails.test.ts`, so a change that breaks one fails the build:
-1. **No decorative light.** No `backdrop-filter`, blur, frosted glass or milky overlays; no glowing orbs, radial blooms or halos; no shadow that blurs more than 4px. Depth comes from 1px rules, value steps and the bounding box.
-2. **No gradient wallpaper, no SaaS purple.** No smooth or multi-stop gradients: only hard-edged patterns. Nothing in the purple or indigo range (the test rejects any hue from 245° to 320°). Surfaces are solid dark neutrals; colour is a signal only. Every colour is a token defined once in `:root`; no hex or rgba written into a screen.
-3. **Industrial geometry.** Corners 4px at most (the design's own are 0–2px); no pills, no bubbles, no soft circular cards.
-4. **One level of container.** No card inside a card; rows are divided by hairlines on a grid. No decorative icons, emoji or filler badges.
+1. **No decorative light outside the kit.** No `backdrop-filter`, blur, frosted glass or milky overlays; no glowing orbs, radial blooms or halos; no shadow that blurs more than 4px, in any rule that is not a `.kit-*` rule. The kit's own rules (glow, lit panels, soft panels) are exempt from the blur, radial, shadow, gradient and radius checks only, and the glow stays off `Site*.tsx` screens.
+2. **No gradient wallpaper, no SaaS purple.** Outside the kit, no smooth or multi-stop gradients: only hard-edged patterns. Nothing in the purple or indigo range (the test rejects any hue from 245° to 320°). Surfaces are solid dark neutrals; colour is a signal only. Every colour is a token defined once in `:root`; no hex or rgba written into a screen.
+3. **Industrial geometry.** Corners 4px at most outside the kit (the ledger's own are 0–2px); no pills, no bubbles. Kit panels are the one soft shape.
+4. **One level of container.** No card inside a card; rows are divided by hairlines. No decorative icons, emoji or filler badges.
 5. **Figures are mono and tabular.** Every amount, rate, quantity, percentage, code and ref is JetBrains Mono with tabular numerals, inside a sentence, a button or a note too (`src/components/Figs.tsx`: `fig`, `figs`); any digit left in Inter Tight is tabular. Text keeps its contrast at full strength: nothing fades by opacity.
 
 Recorded exceptions, each named in the test: the capture key stays round (the owner's choice, kept on 4 Nov 2026); photo mark-up ink (red, yellow, blue, white, black) is drawn onto the client's photos, not the interface; the sign marks keep their circle and triangle shapes, because the shape carries the meaning; the sheet's dim is the Scrim token.
