@@ -73,8 +73,8 @@ const roundTsx = TSX.flatMap(f => read(f).split('\n').map((l, i) => { const m = 
 ok(!round.length && !roundTsx.length, 'no pills, bubbles or soft cards: corners 4px at most', [...round, ...roundTsx])
 
 // ---- 5 · type: Mastor's own faces, never a default sans for anything; figures in the mono
-const fonts = rules.flatMap(r => decls(r).filter(([p, v]) => p === 'font-family' && !/^(var\(--(sans|mono|classic|cond)\)|inherit)( !important)?$/.test(v)).map(([, v]) => `${where(r)} → ${v}`))
-ok(!fonts.length, 'every font is one of the tokens (Archivo, JetBrains Mono, Cinzel for the wordmark)', fonts)
+const fonts = rules.flatMap(r => decls(r).filter(([p, v]) => p === 'font-family' && !/^(var\(--(sans|mono|classic|cond|font-words|font-figures)\)|inherit)( !important)?$/.test(v)).map(([, v]) => `${where(r)} → ${v}`))
+ok(!fonts.length, 'every font is one of the tokens (Inter Tight, JetBrains Mono, Cinzel for the wordmark)', fonts)
 ok(!TSX.some(f => /fontFamily:\s*['"](?!var\()/.test(read(f))), 'no font family written into the screens')
 // a money figure shown on screen goes through fig()/figs(), a mono/amount class, or a figure cell
 const FIG_OK = /fig\(|figs\(|<FigN|\brow\(|mono|amt|className="n\b|value:|aria-label|title=|<option|newNote\(|head=\{|rows=\{|=> \(n < 0|^\s*(const|let|return|if)\b|`\$\{money|label:|\.toFixed/

@@ -1,6 +1,6 @@
 /* =====================================================================
    MASTOR — THE DRAWING OFFICE
-   The app is a drafting sheet: deep ink navy with a faint 24px alignment grid, milled-steel panels, drafting
+   The app is a drafting sheet: near-black ink, dark panels, drafting
    hairlines, and every data block drawn twice, its panel edge and a bounding box 3px outside it, the way a
    title block sits on a drawing. White type carries the facts; slate the dimensions and notes.
    Two signals only, the drafting office's own:
@@ -8,35 +8,38 @@
            progress, ticks into the valuation
      gold  the surveyor's mark: overdue, to-do, caution, recording — told apart by the sign's shape
    Done is drafting white. The primary action is a white block; everything else is outlined in slate.
-   Archivo at normal width with tight headings; uppercase micro-labels tracked at .08em; section heads are
+   Inter Tight for words with tight headings; uppercase micro-labels tracked at .08em; section heads are
    cyan title lines over a hairline. JetBrains Mono, tabular, for every figure, code, ref and quantity.
    Corners 0–2px. Cinzel only in the MΛSTΘR wordmark. No glow, no glass, no shadows at rest.
    ===================================================================== */
 
 :root {
   /* the drawing office */
-  --void: #0A0F1D;                      /* ground: deep technical ink */
-  --slate: #101827;                     /* panels: milled steel */
-  --slate-2: #16213A;                   /* a raised, open or hovered row */
-  --rule: #1E293B;                      /* drafting hairlines: dividers, panel edges, bounding boxes */
+  --ground: #05070C;                    /* ground: near-black ink */
+  --panel: #0A0E18;                     /* panels */
+  --panel-2: #0F1626;                   /* a raised, open or hovered row; the lit panel's far end */
+  --line: #232B3B;                      /* hairlines: dividers, panel edges */
+  --line-strong: #26304A;               /* a firmer edge */
+  --void: var(--ground); --slate: var(--panel); --slate-2: var(--panel-2); --rule: var(--line);   /* the older names */
   --rule-ctl: #64748B;                  /* the edge of anything you operate: 3.7:1 on a panel (WCAG 1.4.11) */
   --white: #F8FAFC;                     /* drafting white: the facts, 17:1 on a panel */
   --ink-2: #CBD5E1;                     /* quieter reading text: 11:1 */
-  --meta: #8291A7;                      /* dimensions and notes: 5.6:1 on a panel, 5.1:1 on a raised row */
-  --grid: rgba(148, 163, 184, .06);     /* the alignment grid under everything: drafting-neutral, because cyan is a signal, never wallpaper */
+  --meta: #94A3B8;                      /* dimensions and notes: 7:1 on a panel */
   /* two signals: blueprint cyan and surveyor gold, each 8:1 on a panel */
   --cyan: #38BDF8;
+  --cyan-lit: #7DD3FC;
   --gold: #F59E0B;
   --red: var(--gold); --amber: var(--gold);   /* warning and caution share the surveyor's gold; the sign's shape tells them apart */
   --emerald: var(--white);              /* done is drafting white */
-  --on-signal: #0A0F1D;                 /* type and marks on a lit block */
+  --leak-cyan: #38BDF8; --leak-violet: #818CF8; --leak-teal: #2DD4BF; --leak-copper: #EA783C;   /* light-leak hues: office panels only */
+  --on-signal: #05070C;                 /* type and marks on a lit block */
   --white-press: #DCE1E8;               /* the white block under the finger */
   --cyan-press: #6CCFFA;                /* the capture key under the finger */
   --copper: #C97B3F;                    /* the arch on the opening titles (the app icon's copper) */
   --scrim: rgba(0, 0, 0, .72);          /* the one dim: behind an open sheet, so the page reads as set aside (black, never milky) */
   /* the older names, mapped into this world so the screens' own styles land in the right place */
   --ink: var(--white); --ink-muted: var(--meta);
-  --ground: var(--void); --panel: var(--slate); --line: var(--rule); --line-strong: var(--white); --row-open: var(--slate-2);
+  --row-open: var(--panel-2);
   --field-line: var(--rule-ctl); --disabled: var(--slate-2); --edge: var(--rule); --neon-hair: var(--rule);
   --shell: var(--void); --shell-2: var(--slate); --shell-line: var(--rule); --shell-text: var(--white); --shell-muted: var(--meta);
   --shell-shadow: rgba(0, 0, 0, .7);    /* the one text shadow: a white glyph laid over a photo or video frame */
@@ -51,9 +54,11 @@
   --hair: 1px;
   --warn-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.2 19.2 18H.8z' fill='%23F59E0B'/%3E%3Crect x='9.1' y='6.6' width='1.8' height='6' fill='%230A0F1D'/%3E%3Crect x='9.1' y='14' width='1.8' height='1.8' fill='%230A0F1D'/%3E%3C/svg%3E");
   /* type */
-  --sans: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-words: 'Inter Tight Variable', 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-figures: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --sans: var(--font-words);
   --cond: var(--sans);
-  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --mono: var(--font-figures);
   --classic: 'Cinzel', 'Trajan Pro', Georgia, serif;   /* wordmark only */
   /* geometry: drafted corners */
   --r-sm: 0px; --r: 1px; --r-md: 2px; --r-lg: 2px; --r-xl: 2px;
@@ -69,7 +74,7 @@ html, body, #root { margin: 0; min-height: 100%; }
 html, body { overscroll-behavior-y: none; }
 /* a control that takes keyboard focus near the bottom scrolls clear of the fixed bottom nav (reset for the desktop rail) */
 html { scroll-padding-bottom: calc(var(--nav-h) + var(--cap-rise) + env(safe-area-inset-bottom) + 16px); scrollbar-color: var(--rule-ctl) var(--void); background: var(--void); }
-body { font-family: var(--sans); background-color: var(--void); color: var(--white); font-size: 16px; line-height: 1.45; font-weight: 450; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }   /* any digit left in Archivo (a count, a date) still holds its column */
+body { font-family: var(--font-words); background-color: var(--void); color: var(--white); font-size: 16px; line-height: 1.45; font-weight: 450; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }   /* any digit left in Inter Tight (a count, a date) still holds its column */
 button { font: inherit; cursor: pointer; color: inherit; }
 input, textarea, select { font: inherit; }
 input::placeholder, textarea::placeholder { color: var(--meta); opacity: 1; }
@@ -77,7 +82,7 @@ input, textarea { caret-color: var(--cyan); }
 ::selection { background: var(--cyan); color: var(--on-signal); }
 h1, h2, h3 { margin: 0; }
 
-.mono { font-family: var(--mono); font-variant-numeric: tabular-nums slashed-zero; font-weight: 450; letter-spacing: 0; }
+.mono { font-family: var(--font-figures); font-variant-numeric: tabular-nums slashed-zero; font-weight: 450; letter-spacing: 0; }
 .num { font-variant-numeric: tabular-nums; }
 .amt { font-family: var(--mono); font-weight: 520; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .muted { color: var(--meta); }
@@ -591,7 +596,6 @@ label.row { cursor: pointer; }
 
 /* ---------- the drafting sheet: a faint 24px alignment grid under everything; every data block is drawn
    twice, its own edge and a bounding box 3px outside it, like a title block on a drawing ---------- */
-body { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; background-attachment: fixed; }
 .panel, .card, .jobs, .act, .tb, .rate-list { outline: 1px solid var(--rule); outline-offset: 3px; }
 .sheet .panel, .sheet .card { outline: 0; }
 .jbar { background: var(--void); }

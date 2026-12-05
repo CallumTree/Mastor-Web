@@ -1,19 +1,28 @@
 ---
 name: Mastor
-description: Job money for small UK builders, drawn like a technical drawing. Deep ink navy with a faint drafting grid, milled-steel panels and hairlines carry the structure, drafting white carries the facts, and two signals do all the work: blueprint cyan for what is selected, surveyor gold for what needs you.
+description: Job money for small UK builders, drawn like a technical drawing. Near-black ink, dark panels and hairlines carry the structure, drafting white carries the facts, and two signals do all the work: blueprint cyan for what is selected, surveyor gold for what needs you.
 colors:
-  void: "#0A0F1D"
-  slate: "#101827"
-  slate-2: "#16213A"
-  rule: "#1E293B"
+  ground: "#05070C"
+  panel: "#0A0E18"
+  panel-2: "#0F1626"
+  line: "#232B3B"
+  line-strong: "#26304A"
+  void: "#05070C"
+  slate: "#0A0E18"
+  slate-2: "#0F1626"
+  rule: "#232B3B"
   rule-ctl: "#64748B"
   white: "#F8FAFC"
   ink-2: "#CBD5E1"
-  meta: "#8291A7"
-  grid: "rgba(148, 163, 184, 0.06)"
+  meta: "#94A3B8"
   cyan: "#38BDF8"
+  cyan-lit: "#7DD3FC"
+  leak-cyan: "#38BDF8"
+  leak-violet: "#818CF8"
+  leak-teal: "#2DD4BF"
+  leak-copper: "#EA783C"
   gold: "#F59E0B"
-  on-signal: "#0A0F1D"
+  on-signal: "#05070C"
   white-press: "#DCE1E8"
   cyan-press: "#6CCFFA"
   scrim: "rgba(0, 0, 0, 0.72)"
@@ -28,65 +37,65 @@ colors:
   core-graphite: "#80858D"
 typography:
   job-name:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "clamp(22px, 6.4vw, 28px)"
     fontWeight: 720
     lineHeight: 1.08
     letterSpacing: "-0.02em"
   tab-title:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "26px"
     fontWeight: 720
     lineHeight: 1.05
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 450
     lineHeight: 1.45
   row-title:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.3
   meta:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 450
     lineHeight: 1.35
   small:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 450
     lineHeight: 1.35
   section-head:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 700
     letterSpacing: "0.1em"
     fontVariation: "'wdth' 87.5"
   label:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 650
     lineHeight: 1.2
     letterSpacing: "0.08em"
     fontVariation: "'wdth' 87.5"
   status:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "0.05em"
     fontVariation: "'wdth' 87.5"
   roman-ref:
-    fontFamily: "'Archivo Variable', Archivo, system-ui, sans-serif"
+    fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 720
     letterSpacing: "0.04em"
@@ -217,14 +226,14 @@ components:
 
 **Creative North Star: "The Drawing Office"**
 
-The app is drawn like a technical drawing. The ground is deep ink navy with a faint 24px alignment grid under everything, panels are milled steel, and every line is a drafting hairline. Each data block is drawn twice, its own edge and a bounding box 3px outside it, the way a title block sits on a sheet. Facts are in drafting white; dimensions and notes are in slate. Figures, refs and codes are set in a tabular mono so a column of money lines up to the penny, and labels are short uppercase markings tracked wide.
+The app is drawn like a technical drawing. The ground is near-black ink, panels are dark, and every line is a drafting hairline. Each data block is drawn twice, its own edge and a bounding box 3px outside it, the way a title block sits on a sheet. Facts are in drafting white; dimensions and notes are in slate. Figures, refs and codes are set in a tabular mono so a column of money lines up to the penny, and labels are short uppercase markings tracked wide.
 
 Two signals do all the work, the drafting office's own: blueprint cyan is the selection (the next step and the one live thing, variations, a record Claude changed, progress, ticks into the valuation) and surveyor gold is the mark that needs you (overdue, to-do, caution, recording). Overdue and to-do share gold, so the sign's shape tells them apart: a disc with a bar for overdue, a triangle for to-do. Done is drafting white. The primary action is a white block; everything else is outlined in slate.
 
 The user chose this world in November 2026 from three dark directions, after the field-instrument look. The brand stays: the MΛSTΘR wordmark in Cinzel, the copper arch, Roman numerals for valuations and VOs.
 
 **Key Characteristics:**
-- Ink navy ground with a faint drafting grid; milled-steel panels; 1px hairlines; no shadows
+- Near-black ground; dark panels; 1px hairlines; no shadows
 - Every data block drawn twice: its edge and a bounding box 3px outside
 - Two signals: cyan for the selection, gold for what needs you; done is white
 - Tabular mono for every figure, code, ref, quantity and date number
@@ -246,10 +255,10 @@ A drafting sheet with two signals; every neutral leans blue.
 - Clay #C46A49, Bronze #B07D36, Olive #8A9348, Teal #2A9C9C, Slate #7187A6, Moss #5E8C61, Rose #CC6994, Graphite #80858D: one per trade, only ever a 14×5px band beside the trade's name (`src/lib/trade.ts`). They identify, they never signal.
 
 ### Neutral
-- **Ink Navy** (#0A0F1D): the ground, inputs, the inside of a status tag.
-- **Drafting Grid** (rgba(148, 163, 184, 0.06)): the 24px alignment grid drawn on the ground, fixed behind the page. Drafting-neutral slate, not cyan: cyan is a signal and never wallpaper.
-- **Milled Steel** (#101827): panels, the dock and rail, sheets.
-- **Steel Raised** (#16213A): an open, hovered or hot row; Clerk's "you said" block.
+- **Ground** (#05070C): the ground, inputs, the inside of a status tag.
+- **Light-leak hues** (cyan #38BDF8, violet #818CF8, teal #2DD4BF, copper #EA783C): a corner glow on lit office panels only. The drafting grid is gone; Cyan Lit (#7DD3FC) is cyan's brighter end.
+- **Panel** (#0A0E18): panels, the dock and rail, sheets.
+- **Panel Raised** (#0F1626): an open, hovered or hot row; Clerk's "you said" block.
 - **Hairline** (#1E293B): dividers, panel edges and the bounding boxes.
 - **Slate Edge** (#64748B): the edge of anything you operate (inputs, outlined buttons, chips, ticks). 3.7:1 on a panel, for WCAG 1.4.11.
 - **Ink 2** (#CBD5E1): quieter reading text and field labels. 11:1.
@@ -264,33 +273,33 @@ A drafting sheet with two signals; every neutral leans blue.
 
 **The Drawn Twice Rule.** A block you work in (panel, action row, job list, title block) carries a 1px Hairline bounding box 3px outside its own edge. A block inside a sheet or inside another block is drawn once. The money ledger is never boxed: it's a reading, not a window.
 
-**The Drafting Sheet Rule.** The app and the front page are dark only (`color-scheme: only dark`) and drawn on the grid; the front page carries the same tokens in `src/landing/landing.css` (its brief: `.impeccable/surfaces/src-landing-landing-tsx.md`). The client's PDFs stay print-white.
+**The Drafting Sheet Rule.** The app and the front page are dark only (`color-scheme: only dark`) ; the front page carries the same tokens in `src/landing/landing.css` (its brief: `.impeccable/surfaces/src-landing-landing-tsx.md`). The client's PDFs stay print-white.
 
 ## Typography
 
-**UI Font:** Archivo Variable (with system-ui), at normal width for reading and 87.5% for markings
-**Data Font:** JetBrains Mono Variable (with ui-monospace)
+**UI Font:** Inter Tight Variable (with system-ui) for every word (`--font-words`)
+**Data Font:** JetBrains Mono Variable (with ui-monospace) for every figure (`--font-figures`)
 **Wordmark:** Cinzel 600, MΛSTΘR only
 
 **Character:** a working grotesque that tightens for headings and narrows into uppercase markings, beside a tabular mono that carries every number the client's QS will check.
 
 ### Hierarchy
 - **Headline figure** (Mono 560, clamp(32px, 10vw, 44px), -0.04em): the dashboard's owed figure.
-- **Job name / Tab title** (Archivo 720, 26–28px, 1.05–1.08, -0.02em): the one heavy line on a screen.
+- **Job name / Tab title** (Inter Tight 720, 26–28px, 1.05–1.08, -0.02em): the one heavy line on a screen.
 - **Figure** (Mono 520, 19px; the key figure 600 at 26px; -0.02em): the money ledger's column, shrunk to fit beside its label (down to 15px) rather than cut off.
-- **Title** (Archivo 700, 16px, 1.25, -0.01em): an action row's title, a sheet's question, a property.
-- **Body** (Archivo 450, 16px, 1.45): reading text; Clerk's answers to 62ch.
-- **Row title** (Archivo 600, 15px, 1.3): a line in a list, a trade heading, a small button's word. One step under Title, so a list of lines reads quieter than the action rows above it.
-- **Meta** (Archivo 450, 14px, 1.35, Slate Note or Ink 2): a row's second line, a note under a figure, a chip's word.
-- **Section head** (Archivo 87.5% 700, 13px, 0.1em, uppercase, cyan, over a 1px Hairline): ACTION NEEDED, PINNED NOTES.
-- **Label** (Archivo 87.5% 650, 13px, 0.08em, uppercase, Slate Note): figure labels, register heads, field labels (in Ink 2).
-- **Status** (Archivo 87.5% 700, 13px, 0.05em, uppercase): tags and plates.
+- **Title** (Inter Tight 700, 16px, 1.25, -0.01em): an action row's title, a sheet's question, a property.
+- **Body** (Inter Tight 450, 16px, 1.45): reading text; Clerk's answers to 62ch.
+- **Row title** (Inter Tight 600, 15px, 1.3): a line in a list, a trade heading, a small button's word. One step under Title, so a list of lines reads quieter than the action rows above it.
+- **Meta** (Inter Tight 450, 14px, 1.35, Slate Note or Ink 2): a row's second line, a note under a figure, a chip's word.
+- **Section head** (Inter Tight 87.5% 700, 13px, 0.1em, uppercase, cyan, over a 1px Hairline): ACTION NEEDED, PINNED NOTES.
+- **Label** (Inter Tight 87.5% 650, 13px, 0.08em, uppercase, Slate Note): figure labels, register heads, field labels (in Ink 2).
+- **Status** (Inter Tight 87.5% 700, 13px, 0.05em, uppercase): tags and plates.
 - **Amount / Code** (Mono 520 / 450, 13–17px): amounts in rows, SoR codes, contract refs, dates on the line.
 
 ### Named Rules
 **The Mono Is Data Rule.** JetBrains Mono sets figures, amounts, codes, refs, quantities and date numbers, with tabular numerals so decimals align. Never words, never labels, never headings.
 
-**The Roman Ref Rule.** VAL III and VO XII are markings, not data: Archivo 87.5% at 720 with 0.04em tracking, never Mono.
+**The Roman Ref Rule.** VAL III and VO XII are markings, not data: Inter Tight at 720 with 0.04em tracking, never Mono.
 
 **The 13px Floor Rule.** Nothing on screen is smaller than 13px; it is read outdoors, in glare. Small text is 450 weight or heavier.
 
@@ -460,6 +469,6 @@ Set by the owner on 4 Nov 2026 as zero tolerance, and checked on every test run 
 2. **No gradient wallpaper, no SaaS purple.** No smooth or multi-stop gradients: only hard-edged patterns. Nothing in the purple or indigo range (the test rejects any hue from 245° to 320°). Surfaces are solid dark neutrals; colour is a signal only. Every colour is a token defined once in `:root`; no hex or rgba written into a screen.
 3. **Industrial geometry.** Corners 4px at most (the design's own are 0–2px); no pills, no bubbles, no soft circular cards.
 4. **One level of container.** No card inside a card; rows are divided by hairlines on a grid. No decorative icons, emoji or filler badges.
-5. **Figures are mono and tabular.** Every amount, rate, quantity, percentage, code and ref is JetBrains Mono with tabular numerals, inside a sentence, a button or a note too (`src/components/Figs.tsx`: `fig`, `figs`); any digit left in Archivo is tabular. Text keeps its contrast at full strength: nothing fades by opacity.
+5. **Figures are mono and tabular.** Every amount, rate, quantity, percentage, code and ref is JetBrains Mono with tabular numerals, inside a sentence, a button or a note too (`src/components/Figs.tsx`: `fig`, `figs`); any digit left in Inter Tight is tabular. Text keeps its contrast at full strength: nothing fades by opacity.
 
 Recorded exceptions, each named in the test: the capture key stays round (the owner's choice, kept on 4 Nov 2026); photo mark-up ink (red, yellow, blue, white, black) is drawn onto the client's photos, not the interface; the sign marks keep their circle and triangle shapes, because the shape carries the meaning; the sheet's dim is the Scrim token.
