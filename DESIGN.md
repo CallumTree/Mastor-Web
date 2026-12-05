@@ -79,27 +79,23 @@ typography:
     fontSize: "13px"
     fontWeight: 700
     letterSpacing: "0.1em"
-    fontVariation: "'wdth' 87.5"
   label:
     fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 650
     lineHeight: 1.2
     letterSpacing: "0.08em"
-    fontVariation: "'wdth' 87.5"
   status:
     fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "0.05em"
-    fontVariation: "'wdth' 87.5"
   roman-ref:
     fontFamily: "'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 720
     letterSpacing: "0.04em"
-    fontVariation: "'wdth' 87.5"
   figure:
     fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace"
     fontSize: "clamp(22px, 6.4vw, 28px)"
@@ -245,11 +241,11 @@ The user chose this world in November 2026 from three dark directions, after the
 A drafting sheet with two signals; every neutral leans blue.
 
 ### Primary
-- **Drafting White** (#F8FAFC): every fact, the primary button's block, done marks, the certified part of the job's rail, the focus ring. 17:1 on a panel.
+- **Drafting White** (#F8FAFC): every fact, the primary button's block, done marks, the certified part of the job's rail, the focus ring. 18:1 on a panel.
 
 ### Signals
-- **Blueprint Cyan** (#38BDF8): the selection. The next step and its corner marks, the open valuation, variations and "by Claude", progress bars, ticks into the valuation, today on the job's line, the current tab, section heads, the caret and text selection. 8.3:1 on a panel.
-- **Surveyor Gold** (#F59E0B): what needs you. Overdue money, late to-dos, things to do, caution notes, destructive actions, the mic while recording. 8.3:1 on a panel; type on it is On-Signal ink.
+- **Blueprint Cyan** (#38BDF8): the selection. The next step and its corner marks, the open valuation, variations and "by Claude", progress bars, ticks into the valuation, today on the job's line, the current tab, section heads, the caret and text selection. 9:1 on a panel.
+- **Surveyor Gold** (#F59E0B): what needs you. Overdue money, late to-dos, things to do, caution notes, destructive actions, the mic while recording. 9:1 on a panel; type on it is On-Signal ink.
 
 ### Trade Cores (categorical)
 - Clay #C46A49, Bronze #B07D36, Olive #8A9348, Teal #2A9C9C, Slate #7187A6, Moss #5E8C61, Rose #CC6994, Graphite #80858D: one per trade, only ever a 14×5px band beside the trade's name (`src/lib/trade.ts`). They identify, they never signal.
@@ -259,11 +255,11 @@ A drafting sheet with two signals; every neutral leans blue.
 - **Light-leak hues** (cyan #38BDF8, violet #818CF8, teal #2DD4BF, copper #EA783C): a corner glow on lit office panels only. The drafting grid is gone; Cyan Lit (#7DD3FC) is cyan's brighter end.
 - **Panel** (#0A0E18): panels, the dock and rail, sheets.
 - **Panel Raised** (#0F1626): an open, hovered or hot row; Clerk's "you said" block.
-- **Hairline** (#1E293B): dividers, panel edges and the bounding boxes.
+- **Hairline** (#232B3B): dividers, panel edges and the bounding boxes.
 - **Slate Edge** (#64748B): the edge of anything you operate (inputs, outlined buttons, chips, ticks). 3.7:1 on a panel, for WCAG 1.4.11.
 - **Ink 2** (#CBD5E1): quieter reading text and field labels. 11:1.
-- **Slate Note** (#8291A7): dimensions, notes and labels. 5.6:1 on a panel, 5.1:1 on a raised row. The brief's #64748B is kept for control edges only: at 3.7:1 it is too faint for small text outdoors.
-- **On-Signal** (#0A0F1D): type and marks laid on a lit block.
+- **Slate Note** (#94A3B8): dimensions, notes and labels. 7.5:1 on a panel, 7:1 on a raised row. The brief's #64748B is kept for control edges only: at 4.1:1 it is too faint for small text outdoors.
+- **On-Signal** (#05070C): type and marks laid on a lit block.
 - **Arch Copper** (#C97B3F): the app icon's arch and the opening titles only.
 
 ### Named Rules
@@ -273,7 +269,7 @@ A drafting sheet with two signals; every neutral leans blue.
 
 **The Drawn Twice Rule.** A block you work in (panel, action row, job list, title block) carries a 1px Hairline bounding box 3px outside its own edge. A block inside a sheet or inside another block is drawn once. The money ledger is never boxed: it's a reading, not a window.
 
-**The Drafting Sheet Rule.** The app and the front page are dark only (`color-scheme: only dark`) ; the front page carries the same tokens in `src/landing/landing.css` (its brief: `.impeccable/surfaces/src-landing-landing-tsx.md`). The client's PDFs stay print-white.
+**The Drafting Sheet Rule.** The app and the front page are dark only (`color-scheme: only dark`); the front page carries the same tokens in `src/landing/landing.css` (its brief: `.impeccable/surfaces/src-landing-landing-tsx.md`). The client's PDFs stay print-white.
 
 ## Typography
 
@@ -281,7 +277,7 @@ A drafting sheet with two signals; every neutral leans blue.
 **Data Font:** JetBrains Mono Variable (with ui-monospace) for every figure (`--font-figures`)
 **Wordmark:** Cinzel 600, MΛSTΘR only
 
-**Character:** a working grotesque that tightens for headings and narrows into uppercase markings, beside a tabular mono that carries every number the client's QS will check.
+**Character:** a working grotesque that tightens for headings and sets uppercase markings at normal width, beside a tabular mono that carries every number the client's QS will check.
 
 ### Hierarchy
 - **Headline figure** (Mono 560, clamp(32px, 10vw, 44px), -0.04em): the dashboard's owed figure.
@@ -291,15 +287,15 @@ A drafting sheet with two signals; every neutral leans blue.
 - **Body** (Inter Tight 450, 16px, 1.45): reading text; Clerk's answers to 62ch.
 - **Row title** (Inter Tight 600, 15px, 1.3): a line in a list, a trade heading, a small button's word. One step under Title, so a list of lines reads quieter than the action rows above it.
 - **Meta** (Inter Tight 450, 14px, 1.35, Slate Note or Ink 2): a row's second line, a note under a figure, a chip's word.
-- **Section head** (Inter Tight 87.5% 700, 13px, 0.1em, uppercase, cyan, over a 1px Hairline): ACTION NEEDED, PINNED NOTES.
-- **Label** (Inter Tight 87.5% 650, 13px, 0.08em, uppercase, Slate Note): figure labels, register heads, field labels (in Ink 2).
-- **Status** (Inter Tight 87.5% 700, 13px, 0.05em, uppercase): tags and plates.
+- **Section head** (Inter Tight 700, 13px, 0.1em, uppercase, cyan, over a 1px Hairline): ACTION NEEDED, PINNED NOTES.
+- **Label** (Inter Tight 650, 13px, 0.08em, uppercase, Slate Note): figure labels, register heads, field labels (in Ink 2).
+- **Status** (Inter Tight 700, 13px, 0.05em, uppercase): tags and plates.
 - **Amount / Code** (Mono 520 / 450, 13–17px): amounts in rows, SoR codes, contract refs, dates on the line.
 
 ### Named Rules
 **The Mono Is Data Rule.** JetBrains Mono sets figures, amounts, codes, refs, quantities and date numbers, with tabular numerals so decimals align. Never words, never labels, never headings.
 
-**The Roman Ref Rule.** VAL III and VO XII are markings, not data: Inter Tight at 720 with 0.04em tracking, never Mono.
+**The Roman Ref Rule.** VAL III and VO XII are markings, not data: Inter Tight 720 with 0.04em tracking, never Mono.
 
 **The 13px Floor Rule.** Nothing on screen is smaller than 13px; it is read outdoors, in glare. Small text is 450 weight or heavier.
 
@@ -311,10 +307,10 @@ One column on a phone (16px gutters, 720px max), a 104px rail and a 960px column
 
 ## Elevation & Depth
 
-Flat. Depth is told by value and by drawing: Ink Navy ground, Milled Steel panels, Steel Raised for what is open, hovered or hot, the bounding box around each data block, and the one dim, Scrim (black at 72%, never milky), under sheets. The only shadow in the app is a drop shadow under the white play mark laid over a video frame.
+Flat. Depth is told by value and by drawing: Ground, Panel, Panel Raised for what is open, hovered or hot, the bounding box around each data block, and the one dim, Scrim (black at 72%, never milky), under sheets. The only shadow in the app is a drop shadow under the white play mark laid over a video frame.
 
 ### Named Rules
-**The No Glow Rule.** Signals are flat fills and flat lines. No glow, no blur, no glass, and no smooth gradient anywhere: the only gradients are hard-edged patterns (the drafting grid, the dashed open-valuation segment of the rail, the corner marks, scale bars).
+**The No Glow Rule.** Signals are flat fills and flat lines. No glow, no blur, no glass, and no smooth gradient anywhere: the only gradients are hard-edged patterns (the dashed open-valuation segment of the rail, the corner marks, scale bars).
 
 ## Shapes
 
@@ -331,15 +327,15 @@ Drafted corners: 0px for tags, chips and thumbnails, 1px for inputs, 2px for pan
 - **Focus:** a 2px white ring at 2px offset (3px on the white block).
 
 ### Status Tags (badges and plates)
-- **Style:** Ink Navy inside, 1px frame and capitals in the signal colour; a plate leads with its sign mark, a badge with a 6px square.
+- **Style:** Ground inside, 1px frame and capitals in the signal colour; a plate leads with its sign mark, a badge with a 6px square.
 - **Variants:** gold (overdue, late, to-do), cyan (the open valuation, the next step, by Claude), white (done, claimed, paid), Ink 2 on Slate Edge (neutral states), Slate Note on Hairline (waiting on someone else).
 
 ### Action Rows
-- Milled Steel rows, 64px tall, inside their bounding box, led by their sign mark, title in white, hint in Slate Note, chevron right. An overdue row's frame is gold; a next-step row's frame is cyan; the live next step is marked at its corners instead.
+- Panel rows, 64px tall, inside their bounding box, led by their sign mark, title in white, hint in Slate Note, chevron right. An overdue row's frame is gold; a next-step row's frame is cyan; the live next step is marked at its corners instead.
 
 ### Cards / Containers
 - **Corner Style:** 2px.
-- **Background:** Milled Steel on Ink Navy.
+- **Background:** Panel on Ground.
 - **Shadow Strategy:** none.
 - **Border:** 1px Hairline, plus the bounding box 3px outside.
 - **Internal Padding:** 14px; registers carry their own 12–14px row padding.
@@ -368,19 +364,19 @@ Drafted corners: 0px for tags, chips and thumbnails, 1px for inputs, 2px for pan
 - **One chart per screen: the job's line.** Progress is charted once, on the job's line under the header (solid white certified, i.e. agreed by the client; dashed white with the client; dashed cyan the open valuation), against the same worth as Vals (`jobWorth`), which keeps its length on a phone and drops its label underneath. A ledger never repeats progress as a bar along its foot: that reads as a scrollbar. The split bar answers a different question (where the money sits) and sits under its whole, keyed to its rows.
 
 ### Inputs / Fields
-- **Style:** Ink Navy field, 1px Slate Edge, 1px corners, 50px tall; numbers and dates in Mono. Labels above in uppercase Ink 2.
+- **Style:** Ground field, 1px Slate Edge, 1px corners, 50px tall; numbers and dates in Mono. Labels above in uppercase Ink 2.
 - **Focus:** the border turns white; the caret is cyan.
-- **Warn / Disabled:** a gold border with a gold hint led by the triangle; disabled is dashed on Milled Steel.
+- **Warn / Disabled:** a gold border with a gold hint led by the triangle; disabled is dashed on Panel.
 
 ### Chips and Switches
 - 0px corners, Slate Edge outline, white type; the chosen one is a white block. The two-way switch is the same, divided by a Slate Edge rule. Every chip is 44px tall, the small ones included: a filter or a per-trade Tick all is tapped in gloves too.
 
 ### Navigation
-- **Phone (360px and up): the scooped dock.** A Milled Steel dock edged in Slate Edge, flat, square-cornered, its outline drawn as one path (`src/components/Dock.tsx`) so the scoops are part of its edge. Its four tabs, Home, Diary, Scope and Vals (three for operatives), share it around a middle column of their own for the capture key. The capture key is a 60px Blueprint Cyan disc with an ink plus, sitting in a scoop cut into the dock's top edge that follows its circle with a 5px gap and rounded shoulders: the one thing you can always do. The open tab rises into a second, smaller scoop: its icon in a 44px Milled Steel disc ringed 2px in cyan, its label white below; inactive tabs are Slate Note icon and label. Tap a tab and its scoop slides across (280ms, eased out, frame by frame); side by side, the two scoops run into one edge. While the page scrolls the + sinks and its scoop closes flat, both returning when it stops; with Clerk open there's no + and no open tab, so the dock is a plain bar. Reduced motion: everything jumps to place. No shadow anywhere (the round shapes are the capture key and the open-tab disc, by the owner's choice: the look of the 8 Nov reference). Under 360px, and as the desktop rail, the dock is the plain bar: tabs evenly spaced, a 22×2px cyan marker sliding along its bottom edge, the + key standing on its top edge. When the + opens the capture menu, the menu rises behind it and the plus turns a quarter and a half into an × (300ms) that closes the menu where the thumb already is. Clerk sits in the job's header beside Job setup, not in the dock.
-- **Desktop:** the same as a 104px Milled Steel rail with a Hairline edge; the current tab carries a 2px cyan bar on its left, which slides down the rail. The capture disc heads the rail; its menu keeps its own ×.
+- **Phone (360px and up): the scooped dock.** A Panel dock edged in Slate Edge, flat, square-cornered, its outline drawn as one path (`src/components/Dock.tsx`) so the scoops are part of its edge. Its four tabs, Home, Diary, Scope and Vals (three for operatives), share it around a middle column of their own for the capture key. The capture key is a 60px Blueprint Cyan disc with an ink plus, sitting in a scoop cut into the dock's top edge that follows its circle with a 5px gap and rounded shoulders: the one thing you can always do. The open tab rises into a second, smaller scoop: its icon in a 44px Panel disc ringed 2px in cyan, its label white below; inactive tabs are Slate Note icon and label. Tap a tab and its scoop slides across (280ms, eased out, frame by frame); side by side, the two scoops run into one edge. While the page scrolls the + sinks and its scoop closes flat, both returning when it stops; with Clerk open there's no + and no open tab, so the dock is a plain bar. Reduced motion: everything jumps to place. No shadow anywhere (the round shapes are the capture key and the open-tab disc, by the owner's choice: the look of the 8 Nov reference). Under 360px, and as the desktop rail, the dock is the plain bar: tabs evenly spaced, a 22×2px cyan marker sliding along its bottom edge, the + key standing on its top edge. When the + opens the capture menu, the menu rises behind it and the plus turns a quarter and a half into an × (300ms) that closes the menu where the thumb already is. Clerk sits in the job's header beside Job setup, not in the dock.
+- **Desktop:** the same as a 104px Panel rail with a Hairline edge; the current tab carries a 2px cyan bar on its left, which slides down the rail. The capture disc heads the rail; its menu keeps its own ×.
 
 ### The Job Header and Certified Rail (signature)
-- Solid Ink Navy, ruled underneath. The contract ref sits above the name as a mono line; the rail runs along the foot: certified in white, the open valuation dashed in cyan, a 1px tick at each valuation, the figure beside it in mono.
+- Solid Ground, ruled underneath. The contract ref sits above the name as a mono line; the rail runs along the foot: certified in white, the open valuation dashed in cyan, a 1px tick at each valuation, the figure beside it in mono.
 
 ### The Selection (signature)
 - The one live thing on a screen (the next step on the job home, the change waiting for Do it in Clerk: always something you act on, never a figure) is marked by four 12×2px cyan corner marks, 3px inside its edge, the way a drawing program marks what's selected. They close in from outside once (460ms, ease-out) and hold. While Clerk works, its status row carries the marks and they breathe. Under reduced motion they are simply there.
@@ -409,13 +405,13 @@ Motion explains a change you made or that arrived; nothing plays when a screen f
 - What you said sits in a Steel Raised block; Clerk answers in plain text on the sheet; a change waits as a Steel Raised panel marked at its corners, with a white Do it and an outlined Cancel. The mic lights gold while recording.
 
 ### Sheets
-- Milled Steel, 2px top corners, a Slate Edge edge, a 36×3px handle; the title is a cyan title line over a hairline. The sticky "unsaved" bar is a gold block with On-Signal type.
+- Panel, 2px top corners, a Slate Edge edge, a 36×3px handle; the title is a cyan title line over a hairline. The sticky "unsaved" bar is a gold block with On-Signal type.
 
 ### Photo Mark-up
-- An Ink Navy toolbar over the photo. Swatches are the drawing colours themselves (red, yellow, blue, white, black, kept for drawing on photos), ringed white when chosen.
+- An Ground toolbar over the photo. Swatches are the drawing colours themselves (red, yellow, blue, white, black, kept for drawing on photos), ringed white when chosen.
 
 ### Act, then Undo
-- Mastor's own records change on the tap: tick all, deleting a photo, note, VO, line, to-do or key date, clearing unclaimed lines, deleting the open valuation. No "are you sure?". One bar rises above the dock for six seconds (the update bar's own shape: Milled Steel, Slate Edge, 2px corners): what happened in white ("11 lines ticked", "Photo deleted") and one outlined Undo button. One offer at a time; a new action, the timer or leaving the app closes it. A deleted photo's file is only removed once the offer has closed.
+- Mastor's own records change on the tap: tick all, deleting a photo, note, VO, line, to-do or key date, clearing unclaimed lines, deleting the open valuation. No "are you sure?". One bar rises above the dock for six seconds (the update bar's own shape: Panel, Slate Edge, 2px corners): what happened in white ("11 lines ticked", "Photo deleted") and one outlined Undo button. One offer at a time; a new action, the timer or leaving the app closes it. A deleted photo's file is only removed once the offer has closed.
 - What keeps a deliberate step: anything that reaches the client or makes an invoice or payment record (send, create invoice, payments), Delete job, Delete entire scope, and "Discard what you've entered?" on a sheet with typing in it.
 
 ### One deliberate tap, and the right place
@@ -441,7 +437,7 @@ Motion explains a change you made or that arrived; nothing plays when a screen f
 - Fifty Roman-numeral places on a steel board inside its bounding box: free places outlined in Slate Edge, taken places filled #273449, the next place lit cyan with an ink numeral, the visitor's own place white with a cyan ring. The claim button is the white block naming the next numeral; the place count is mono.
 
 ### Opening Titles
-- On Ink Navy: the copper arch draws itself, the keystone drops, MΛSTΘR rises letter by letter, a 1px white dimension line grows beneath it. Played once on first open.
+- On Ground: the copper arch draws itself, the keystone drops, MΛSTΘR rises letter by letter, a 1px white dimension line grows beneath it. Played once on first open.
 
 ## Do's and Don'ts
 
@@ -452,7 +448,7 @@ Motion explains a change you made or that arrived; nothing plays when a screen f
 - **Do** draw each data block twice: its edge and a Hairline bounding box 3px outside.
 - **Do** make the screen's primary action the white block, and outline everything else in Slate Edge (#64748B).
 - **Do** mark the one live thing on a screen at its corners in cyan, and only that thing.
-- **Do** keep small text at Slate Note (#8291A7) or brighter, 13px or larger.
+- **Do** keep small text at Slate Note (#94A3B8) or brighter, 13px or larger.
 
 ### Don't:
 - **Don't** add a third signal colour, or colour anything to decorate.
