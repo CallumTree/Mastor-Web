@@ -34,6 +34,7 @@
   --leak-cyan: #38BDF8; --leak-violet: #818CF8; --leak-teal: #2DD4BF; --leak-copper: #EA783C;   /* light-leak hues: office panels only */
   --on-signal: #05070C;                 /* type and marks on a lit block */
   --white-press: #DCE1E8;               /* the white block under the finger */
+  --track: #172033; --edge-soft: #1C2333; --edge-btn: #2B3447; --card-in: #111726; --beam: #F0F9FF; --halo: #E0F2FE;   /* kit: bar tracks, alert dividers, the (i) edge, the open note, the beam and horizon whites */
   --cyan-press: #6CCFFA;                /* the capture key under the finger */
   --copper: #C97B3F;                    /* the arch on the opening titles (the app icon's copper) */
   --scrim: rgba(0, 0, 0, .72);          /* the one dim: behind an open sheet, so the page reads as set aside (black, never milky) */
@@ -1226,3 +1227,43 @@ input[type=radio]:focus-visible { outline: 2px solid var(--cyan); outline-offset
   .cap-close { bottom: calc(10px + env(safe-area-inset-bottom) + var(--dock-h) - 24px); }
 }
 @media (max-width: 359px), (min-width: 1024px) { .nav-slot { display: none; } }
+
+/* kit: shared panels, tiles, bar, ring, glow and alert rows. Office and meeting screens only; light and glow never sit behind text; none on site screens. */
+.kit-panel { position: relative; min-width: 0; padding: 22px; border-radius: 22px; border: 1px solid var(--line-strong); background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 7%, transparent), 0 20px 50px color-mix(in srgb, var(--ground) 90%, transparent); }
+.kit-lit-cyan   { background: radial-gradient(95% 75% at 100% 0%,   color-mix(in srgb, var(--leak-cyan) 30%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-violet { background: radial-gradient(95% 75% at 0% 0%,     color-mix(in srgb, var(--leak-violet) 32%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-teal   { background: radial-gradient(95% 75% at 100% 100%, color-mix(in srgb, var(--leak-teal) 25%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-copper { background: radial-gradient(95% 85% at 100% 100%, color-mix(in srgb, var(--leak-copper) 32%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-gold   { background: radial-gradient(80% 50% at 100% 0%,   color-mix(in srgb, var(--gold) 16%, transparent) 0%, transparent 70%), var(--panel); border-color: color-mix(in srgb, var(--gold) 30%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 6%, transparent), 0 0 40px color-mix(in srgb, var(--gold) 6%, transparent); }
+
+.kit-tile-label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--meta); }
+.kit-tile-value { font-size: 28px; margin-top: 12px; color: var(--white); }
+.kit-tile-note { font-size: 13px; color: var(--meta); margin-top: 14px; }
+
+.kit-bar { height: 6px; border-radius: 3px; background: var(--track); }
+.kit-bar-fill { display: block; height: 100%; border-radius: 3px; background: var(--cyan-lit); }
+.kit-bar-fill.kit-glow-on { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--cyan) 75%, transparent); }
+.kit-ring-track { stroke: var(--track); }
+.kit-ring-stop-a { stop-color: var(--halo); }
+.kit-ring-stop-b { stop-color: var(--leak-violet); }
+.kit-ring-arc.kit-glow-on { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--cyan-lit) 85%, transparent)); }
+
+.kit-glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.kit-glow > div { position: absolute; left: 62%; }
+.kit-glow-wash { inset: 0; left: 0 !important; background: radial-gradient(70% 40% at 50% -5%, color-mix(in srgb, var(--cyan) 14%, transparent) 0%, color-mix(in srgb, var(--leak-violet) 6%, transparent) 40%, transparent 70%); }
+.kit-glow-beam { top: -60px; width: 2px; height: 380px; background: linear-gradient(180deg, transparent 0%, var(--beam) 40%, var(--cyan-lit) 75%, transparent 100%); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--halo) 70%, transparent), 0 0 70px 26px color-mix(in srgb, var(--leak-violet) 28%, transparent); }
+.kit-glow-haze { top: 250px; width: min(1100px, 100%); height: 260px; transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--halo) 30%, transparent) 0%, color-mix(in srgb, var(--leak-violet) 14%, transparent) 40%, transparent 72%); filter: blur(14px); }
+.kit-glow-horizon { top: 318px; width: min(760px, 100%); height: 2px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--halo) 50%, transparent); box-shadow: 0 0 16px 3px color-mix(in srgb, var(--cyan-lit) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) { .kit-glow-haze { filter: none; } }
+
+.kit-alerts { display: flex; flex-direction: column; }
+.kit-alert { border-top: 1px solid var(--edge-soft); padding: 12px 0; }
+.kit-alert-line { display: flex; align-items: center; gap: 12px; }
+.kit-alert-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: 0; padding: 0; color: var(--white); font: inherit; min-height: 44px; justify-content: center; }
+button.kit-alert-main { cursor: pointer; }
+.kit-alert-job { font-size: 12px; color: var(--meta); }
+.kit-alert-text { font-size: 15px; font-weight: 600; }
+.kit-alert-stop .kit-alert-text, .kit-alert-warn .kit-alert-text { color: var(--gold); }
+.kit-alert-i { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--edge-btn); background: var(--panel-2); color: var(--ink-2); font: italic 600 15px var(--font-words); cursor: pointer; }
+.kit-alert-i[aria-expanded="true"] { border-color: var(--cyan); color: var(--cyan-lit); }
+.kit-alert-info { margin: 10px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--card-in); font-size: 14px; line-height: 1.5; color: var(--ink-2); }

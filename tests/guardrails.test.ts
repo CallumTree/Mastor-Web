@@ -19,12 +19,15 @@ const INK_FILES = new Set(['src/components/Markup.tsx'])
 
 // CSS rules as { selector, body, line }, with comments blanked so line numbers hold
 type Rule = { file: string; sel: string; body: string; line: number }
-const rules: Rule[] = CSS.flatMap(file => {
+const allRules: Rule[] = CSS.flatMap(file => {
   const s = noComments(read(file)); const out: Rule[] = []
   const re = /([^{}]+)\{([^{}]*)\}/g; let m: RegExpExecArray | null
   while ((m = re.exec(s))) out.push({ file, sel: m[1].trim(), body: m[2], line: s.slice(0, m.index + m[1].length).split('\n').length })
   return out
 })
+/** The kit (src/components/Kit.tsx, AlertRow.tsx) is the approved office/meeting look: glow, light leaks, soft panels. It is exempt from the flat-site rules on blur, radial, shadow, gradient and radius; colour rules still apply to it. */
+const isKit = (r: Rule) => /\.kit-/.test(r.sel)
+const rules = allRules.filter(r => !isKit(r))   // flat-site rules
 const decls = (r: Rule) => r.body.split(';').map(d => d.trim()).filter(Boolean).map(d => { const i = d.indexOf(':'); return [d.slice(0, i).trim(), d.slice(i + 1).trim()] as const })
 const isTokenRule = (r: Rule) => /(^|,)\s*:root\b/.test(r.sel)
 const where = (r: Rule) => `${r.file}:${r.line} ${r.sel.replace(/\s+/g, ' ').slice(0, 70)}`
@@ -58,7 +61,7 @@ const hue = (h: string) => { let x = h.slice(1); if (x.length === 3) x = [...x].
 const allHex = [...CSS.flatMap(f => hexes(noComments(read(f))).map(h => [f, h])), ...TSX.filter(f => !INK_FILES.has(f)).flatMap(f => hexes(read(f)).map(h => [f, h]))]
 const purple = allHex.filter(([, h]) => { const { h: hh, s } = hue(h); return hh >= 245 && hh <= 320 && s > .2 }).map(([f, h]) => `${f} ${h}`)
 ok(!purple.length && !allHex.some(([, h]) => /6366F1|8B5CF6|A855F7/i.test(h)), 'no purple or indigo anywhere', purple)
-const loose = rules.filter(r => !isTokenRule(r)).flatMap(r => decls(r).filter(([p, v]) => !p.startsWith('--') && (hexes(v).length || /rgba?\(/.test(v))).map(([p, v]) => `${where(r)} → ${p}: ${v.slice(0, 60)}`))
+const loose = allRules.filter(r => !isTokenRule(r)).flatMap(r => decls(r).filter(([p, v]) => !p.startsWith('--') && (hexes(v).length || /rgba?\(/.test(v))).map(([p, v]) => `${where(r)} → ${p}: ${v.slice(0, 60)}`))
 ok(!loose.length, 'every colour in the styles is a named token (defined once, in :root)', loose)
 const looseTsx = TSX.filter(f => !INK_FILES.has(f)).flatMap(f => read(f).split('\n').map((l, i) => (hexes(l).length || /rgba?\(/.test(l)) ? `${f}:${i + 1} ${l.trim().slice(0, 80)}` : '').filter(Boolean))
 ok(!looseTsx.length, 'no hex or rgba colours written into the screens', looseTsx)

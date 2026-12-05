@@ -1,0 +1,60 @@
+/** The shared kit: alert rows with (i), the progress bar and the ring. */
+import { describe, it, expect, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { ProgressBar, ProgressRing } from '../src/components/Kit'
+import { AlertList } from '../src/components/AlertRow'
+
+afterEach(cleanup)
+
+const alerts = [
+  { id: 'a', job: 'Windsor Road', text: 'No PO', info: 'Info about the PO', tone: 'stop' as const },
+  { id: 'b', job: 'Windsor Road', text: 'Valuation late', info: 'Info about the valuation', tone: 'warn' as const },
+  { id: 'c', text: 'Create the invoice', info: 'Info about the invoice', tone: 'do' as const },
+]
+
+describe('AlertList', () => {
+  it('opens one (i) at a time and closes on a second tap', () => {
+    render(<AlertList alerts={alerts} />)
+    const eyes = screen.getAllByRole('button', { name: 'What this means' })
+    expect(eyes).toHaveLength(3)
+    fireEvent.click(eyes[1])
+    expect(screen.getByText('Info about the valuation')).toBeTruthy()
+    expect(screen.queryByText('Info about the PO')).toBeNull()
+    expect(eyes[1].getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(eyes[0])
+    expect(screen.getByText('Info about the PO')).toBeTruthy()
+    expect(screen.queryByText('Info about the valuation')).toBeNull()
+    expect(eyes[0].getAttribute('aria-expanded')).toBe('true')
+    expect(eyes[1].getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(eyes[0])
+    expect(screen.queryByText('Info about the PO')).toBeNull()
+    expect(eyes[0].getAttribute('aria-expanded')).toBe('false')
+  })
+  it('tapping the row text calls onOpen with the id', () => {
+    const seen: string[] = []
+    render(<AlertList alerts={alerts} onOpen={id => seen.push(id)} />)
+    fireEvent.click(screen.getByText('Valuation late'))
+    expect(seen).toEqual(['b'])
+  })
+})
+
+describe('ProgressRing', () => {
+  it('reads 0% for NaN and clamps at 100%', () => {
+    render(<ProgressRing pct={NaN} caption="agreed" />)
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('0% agreed')
+    cleanup()
+    render(<ProgressRing pct={140} caption="agreed" />)
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('100% agreed')
+  })
+})
+
+describe('ProgressBar', () => {
+  it('exposes the value and clamps', () => {
+    render(<ProgressBar pct={35} label="Job agreed" />)
+    const bar = screen.getByRole('progressbar', { name: 'Job agreed' })
+    expect(bar.getAttribute('aria-valuenow')).toBe('35')
+    cleanup()
+    render(<ProgressBar pct={-5} label="x" />)
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0')
+  })
+})
