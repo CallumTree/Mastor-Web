@@ -32,3 +32,8 @@ export function doneMarks(diary: DiaryEntry[]): Map<string, DiaryEntry> {
 }
 /** A mark the office hasn't decided yet can be taken back by whoever made it (tapped by mistake). */
 export const undecided = (e: DiaryEntry) => !!e.read?.suggestions.every(s => s.state === 'open')
+/** Lines done on a job, the one count everywhere (meeting view, office): ticked into a valuation, or marked done on site. */
+export function linesDone(scope: ScopeItem[], diary: DiaryEntry[]): number {
+  const marks = doneMarks(diary)
+  return scope.filter(i => i.valuationId || marks.has(i.id)).length
+}

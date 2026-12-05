@@ -34,4 +34,11 @@ ok(close(g('instructed').value, 110) && g('instructed').count === 1, 'dashboard 
 ok(g('awaiting').count === 1 && g('awaiting').unpriced === 1 && g('awaiting').value === 0, 'unpriced VO counted in its group, not valued')
 const regA = registerSummary(jobs[0], vos, vals.filter(v => v.jobId === 'A'), now.getTime())
 ok(regA.rows.every(r => g(r.key).count === r.count), 'dashboard groups match the job’s Variation Register exactly')
+// a certified valuation dated later this year than now (clock skew / typo) must not crash the office or Job tabs
+{
+  const future: Valuation = { id: 'vF', jobId: 'A', number: 3, status: 'Issued', createdAt: 0, issuedAt: new Date(2026, 10, 2).getTime() }
+  let threw = false, pf: ReturnType<typeof portfolio> | null = null
+  try { pf = portfolio(jobs, [...scope, s('a4', 'A', 1, 100, 'vF')], vos, [...vals, future], now) } catch { threw = true }
+  ok(!threw && !!pf && pf.byMonth.length === 9 && close(pf.certifiedThisYear, 440), 'future-dated certified valuation is skipped in the chart, no crash')
+}
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0)

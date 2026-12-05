@@ -159,7 +159,7 @@ ok(ov.money.readyToClaim === money(valTotals(job, 'vb', scope, vos).gross), 'ove
 const alerts = jobAlerts(job, scope, vos, vals, []).alerts
 ok(wr.actionNeeded.length === alerts.length && alerts.every(a => wr.actionNeeded.some((x: string) => x.includes(a.text) && x.includes(a.info))), 'overview: the same “action needed” as the job’s home screen, short term and the plain sentence')
 // (the open valuation is only a next step in its valuation week, so which alerts there are depends on the date)
-ok(alerts.filter(a => a.kind === 'do').every(a => wr.actionNeeded.some((x: string) => x.startsWith(`NEXT: ${a.text}`))) && wr.actionNeeded.some((x: string) => /^URGENT: No PO — No order number from the council yet\./.test(x)), 'next step and urgent items are labelled as such')
+ok(alerts.filter(a => a.kind === 'do').every(a => wr.actionNeeded.some((x: string) => x.startsWith(`NEXT: ${a.text}`))) && wr.actionNeeded.some((x: string) => /^URGENT: No PO — No order number from the client yet\./.test(x)), 'next step and urgent items are labelled as such')
 
 const gj = json(await call('office', 'get_job', { job: 'CR21180' }))
 ok(gj.actionNeeded.length > 0 && gj.actionNeeded.every((x: any) => x.what && x.meaning.length > 20 && x.detail), 'get_job: each action has the short term, what it means in plain words, and the next step')

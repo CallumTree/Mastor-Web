@@ -12,6 +12,7 @@ import { WeekLine, type WeekAlert } from './Plan'
 import { isOverdue } from './Orders'
 import { portfolio } from '../lib/portfolio'
 import { agreedByMonth } from '../lib/agreedByMonth'
+import { linesDone } from '../lib/siteDone'
 
 const short = (n: number) => (n >= 1000 ? `£${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `£${Math.round(n)}`)
 const monthName = (key: string) => new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1, 1).toLocaleDateString('en-GB', { month: 'short' })
@@ -74,8 +75,11 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
   const needs: AlertItem[] = alerts.map((a, i) => ({ a, i })).filter(({ a }) => m || a.site).map(({ a, i }) => ({ id: `w${i}`, job: name(a.jobId), text: a.text.replace(/ — /g, ' · '), info: a.info, hint: a.hint, tone: a.kind ?? 'do' }))   // without money: the site's alerts only
   const open = (id: string) => { const i = Number(id.slice(1)); const a = alerts[i]; const j = a && jobs.find(x => x.id === a.jobId); if (j) onOpenJob(j, a.tab) }
   const activeN = p.active
+  // one job set for both halves of the share (live jobs), so it can never pass 100%
+  const live = p.jobs.filter(x => x.job.status === 'Active')
+  const liveAgreed = live.reduce((t, x) => t + x.certified + x.withClient, 0)
   const tiles: { label: string; value: string; note?: string; lit: Lit }[] = [
-    { lit: 'cyan', label: 'Total job value', value: money(p.revised), note: p.revised > 0 ? `${Math.round(((p.certified + p.withClient) / p.revised) * 100)}% agreed or with the client` : undefined },   // portfolio().revised
+    { lit: 'cyan', label: 'Total job value', value: money(p.revised), note: p.revised > 0 ? `${Math.round((liveAgreed / p.revised) * 100)}% agreed or with the client` : undefined },   // portfolio().revised
     { lit: 'violet', label: 'Agreed this year', value: money(p.certifiedThisYear), note: 'agreed by clients' },   // portfolio().certifiedThisYear
     { lit: 'teal', label: 'Paid this year', value: money(p.paidThisYear), note: 'as received' },   // portfolio().paidThisYear
     { lit: 'copper', label: 'Owed to you', value: money(p.owed), note: p.overdueCount ? `${p.overdueCount} overdue · chase on the dashboard` : 'nothing overdue' },   // portfolio().owed
@@ -121,7 +125,7 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
                 const f = p.jobs.find(x => x.job.id === j.id)
                 if (!f) return null
                 const lines = scope.filter(s => s.jobId === j.id)
-                const done = lines.filter(s => s.valuationId).length
+                const done = linesDone(lines, diary.filter(e => e.jobId === j.id))   // the same count as the meeting view
                 const claimed = f.certified + f.withClient + f.inValuation
                 const pct = m ? (f.revised > 0 ? (claimed / f.revised) * 100 : 0) : (lines.length ? (done / lines.length) * 100 : 0)
                 const late = orders.filter(o => o.jobId === j.id && isOverdue(o)).length

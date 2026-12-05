@@ -58,7 +58,8 @@ export function portfolio(jobs: Job[], scope: ScopeItem[], vos: Variation[], val
     const d = new Date(at)
     if (d.getFullYear() !== year) continue
     const job = jobs.find(j => j.id === v.jobId); if (!job) continue
-    months[d.getMonth()].value += valTotals(job, v.id, scope, vos).gross
+    const month = months[d.getMonth()]; if (!month) continue   // dated later this year than now (clock skew / typo) — not yet in the chart
+    month.value += valTotals(job, v.id, scope, vos).gross
   }
 
   const voGroups = Object.keys(VO_GROUP_SHORT).map(key => ({ key, label: VO_GROUP_SHORT[key], value: 0, count: 0, unpriced: 0 }))

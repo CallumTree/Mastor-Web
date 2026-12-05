@@ -1075,6 +1075,8 @@ input[type=radio]:focus-visible { outline: 2px solid var(--cyan); outline-offset
 .wk { margin: 6px 0 22px; }
 .wk-ln { margin-top: 12px; }
 .wk-item .pl-open { flex: 1; min-width: 0; }
+.wk-m { flex-wrap: wrap; }
+.wk-m .kit-alert-info { flex-basis: 100%; }
 @media (prefers-reduced-motion: reduce) { .pl-item { transition: none; } }
 @media (max-width: 359px) {
   .ln-head { flex-wrap: nowrap; gap: 6px; }
@@ -1284,6 +1286,7 @@ button.kit-alert-main { cursor: pointer; }
 .kit-alert-i { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--edge-btn); background: var(--panel-2); color: var(--ink-2); font: italic 600 15px var(--font-words); cursor: pointer; }
 .kit-alert-i[aria-expanded="true"] { border-color: var(--cyan); color: var(--cyan-lit); }
 .kit-alert-hint { display: block; margin-top: 8px; color: var(--meta); }
+.kit-alert-info[hidden] { display: none; }
 .kit-alert-info { margin: 10px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--card-in); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 
 /* meeting view: the job's first tab */

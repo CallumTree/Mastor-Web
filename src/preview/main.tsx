@@ -3,6 +3,8 @@
  * Renders the real App on the device store, seeded with sample data, with no sign-in Gate and no cloud: it is
  * what scripts/shots.mjs photographs. Each load wipes the device store and re-seeds it, through db.ts's own
  * functions. `?role=operative` signs in as an operative (no money); anything else is the owner.
+ * It shares the dev app's origin, so its IndexedDB too: it refuses to wipe a store it didn't seed itself (a real
+ * company signed in, or jobs on the device without the preview's own mark), so it can never eat real local data.
  */
 import { createRoot } from 'react-dom/client'
 import '@fontsource/cinzel/600.css'
@@ -48,8 +50,14 @@ async function fakePhoto(seed: number): Promise<Blob> {
   return new Promise(res => c.toBlob(b => res(b!), 'image/jpeg', 0.8))
 }
 
+/** The preview's own mark on the device store: only a store carrying it (or an empty one) may be wiped. */
+const SEEDED = 'preview-seeded'
+
 async function seed(role: string) {
+  if (!(await meta.get<boolean>(SEEDED)) && ((await meta.get('company')) || (await db.jobs()).length))
+    throw new Error('this browser holds real Mastor data, so the preview will not wipe it. Open preview.html in a separate browser profile or a private window.')
   await wipeLocal()
+  await meta.set(SEEDED, true)
   const { college, windsor, preselly } = IDS
 
   // 32 College Park: £40,159.68 contract; BoQ with uplifts is £3,555.49 over it; VAL I agreed, not yet invoiced

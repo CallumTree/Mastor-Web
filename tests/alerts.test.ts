@@ -33,8 +33,8 @@ const v1 = val('v1', 1, { issuedAt: at('2026-09-01') })   // before the review s
 const v2 = val('v2', 2, { status: 'Open' })
 const vos1 = [vo(1, { rate: null, qty: null }), vo(2, { submittedAt: at('2026-11-05') }), vo(3)]
 const a1 = run(job({ poNumber: '', contractValue: 1000 }), s1, vos1, [v1, v2], [], '2026-11-20', [todo('2026-11-10', 'Order skip')])
-ok(find(a1, 'No PO')?.info === "No order number from the council yet. They won't pay an invoice without it, so add it before the next claim.", 'No PO: says what it means and what to do')
-ok(find(a1, 'BoQ over PO')?.info === `The priced work list (BoQ) comes to ${money(1700)} with uplifts, but the council's order (PO) is ${money(1000)}. Ask them to raise the order, or accept the gap.`, 'BoQ over PO: both figures, and the way out')
+ok(find(a1, 'No PO')?.info === "No order number from the client yet. They won't pay an invoice without it, so add it before the next claim.", 'No PO: says what it means and what to do')
+ok(find(a1, 'BoQ over PO')?.info === `The priced work list (BoQ) comes to ${money(1700)} with uplifts, but the client's order (PO) is ${money(1000)}. Ask them to raise the order, or accept the gap.`, 'BoQ over PO: both figures, and the way out')
 ok(find(a1, 'BoQ over PO')?.hint.includes(money(700)) === true, 'BoQ over PO: the £ difference stays in the hint')
 ok(find(a1, 'Valuation late')?.info === `Nothing claimed since ${ukDate(at('2026-09-01'))}, and this month's claim should have gone in by ${ukDate(at('2026-10-07'))}: VAL II already has 1 line worth ${money(1200)} ticked in, so check it and send it to the client now.`, 'Valuation late: last claim, the missed deadline in the past, and what is already ticked in to send')
 ok(find(a1, 'VAL I payment overdue')?.info.includes(money(500)) === true, 'Payment overdue: which valuation and how much')

@@ -3,7 +3,7 @@ import { AlertList, type AlertItem } from '../components/AlertRow'
 import { FigureTile, GlowLayer, ProgressRing } from '../components/Kit'
 import { money as gbp } from '../lib/format'
 import type { JobAlert } from '../lib/alerts'
-import { doneMarks } from '../lib/siteDone'
+import { linesDone } from '../lib/siteDone'
 import { portfolio } from '../lib/portfolio'
 import type { DiaryEntry, Job, ScopeItem, Valuation, Variation } from '../lib/types'
 
@@ -16,8 +16,7 @@ export function MeetingHead({ job, scope, vos, vals, money, alerts, onOpenAlert,
   // the same figures as the Dashboard (portfolio), so the two screens always agree
   const f = portfolio([job], scope, vos, vals).jobs[0]
   const worth = f.revised, agreed = f.certified, withClient = f.withClient, toClaim = f.remaining
-  const marks = doneMarks(diary)
-  const doneLines = scope.filter(i => i.valuationId || marks.has(i.id)).length
+  const doneLines = linesDone(scope, diary)
   const pct = money ? (worth > 0 ? (agreed / worth) * 100 : 0) : (scope.length ? (doneLines / scope.length) * 100 : 0)
   const fig = (n: number) => (worth > 0 ? gbp(n) : '—')
   const items: AlertItem[] = alerts.map((a, i) => ({ id: alertId(a, i), text: a.text, info: a.info, hint: a.hint, tone: a.kind }))

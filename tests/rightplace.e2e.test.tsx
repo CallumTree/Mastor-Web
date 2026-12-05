@@ -22,7 +22,7 @@ describe('the right place', () => {
     // on a phone the week is the Plan tab
     click(within(await screen.findByRole('navigation', { name: 'Mastor' })).getByRole('button', { name: 'Plan' }))
     const week = await screen.findByRole('region', { name: 'The week across all jobs' })
-    click(within(week).getByRole('button', { name: /VAL I waiting \d+ days/ }))
+    click(within(week).getByRole('button', { name: /^VAL I waiting \d+ days/ }))
     // straight to Vals, not the Diary
     expect(await screen.findByRole('heading', { name: 'Valuations' })).toBeTruthy()
 

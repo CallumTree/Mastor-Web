@@ -156,4 +156,21 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     await screen.findByText('Meet Dave about the bathroom')
     expect(document.body.textContent).not.toContain('£')
   })
+  it('a Mastor row on Plan has its (i): the plain-English why and the next step', async () => {
+    wide(false)
+    await db.putJob(job({ poNumber: 'PO1' }))
+    await db.putScope({ id: 's1', jobId: 'ja', code: 's1', description: 'Line', room: 'Front', qty: 1, unit: 'nr', rate: 1000, valuationId: 'v1', order: 1, createdAt: 1 })
+    await db.putValuation({ id: 'v1', jobId: 'ja', number: 1, status: 'Issued', createdAt: 1, issuedAt: new Date(2020, 0, 2).getTime(), review: { sentAt: new Date(2020, 0, 2).getTime(), rounds: 1 } })   // sent long ago, no answer
+    render(<App />)
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    click(tab('Plan'))
+    const w = await screen.findByRole('region', { name: 'The week across all jobs' })
+    const i = within(w).getByRole('button', { name: /^What “VAL I waiting \d+ days” means$/ })
+    expect(within(w).queryByText(/went to the client/)).toBeNull()
+    click(i)
+    expect(i.getAttribute('aria-expanded')).toBe('true')
+    const info = document.getElementById(i.getAttribute('aria-controls')!)!
+    expect(info.textContent).toMatch(/went to the client \d+ days ago/)
+    expect(info.textContent).toMatch(/Next: Not agreed yet · chase for agreement/)
+  })
 })

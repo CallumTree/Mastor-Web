@@ -49,9 +49,9 @@ export function jobAlerts(job: Job, scope: ScopeItem[], vos: Variation[], vals: 
       const acc = job.poGapAccepted
       if (acc && Math.abs(acc.diff - diff) < 0.01) poNote = `PO difference of ${money(Math.abs(diff))} accepted ${ukDate(acc.at)}${acc.note ? ` — ${acc.note}` : ''}`
       else alerts.push({ kind: 'stop', place: 'gap', text: acc ? 'PO gap changed' : diff > 0 ? 'BoQ over PO' : 'BoQ under PO',
-        info: acc ? `You accepted a ${money(Math.abs(acc.diff))} difference between the priced work list (BoQ) and the council's order (PO), but it's now ${money(Math.abs(diff))}. Check what changed, then accept the new gap or fix it.`
-          : diff > 0 ? `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the council's order (PO) is ${money(job.contractValue)}. Ask them to raise the order, or accept the gap.`
-          : `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the council's order (PO) is ${money(job.contractValue)}. Check nothing is missing from the BoQ, or accept the gap.`,
+        info: acc ? `You accepted a ${money(Math.abs(acc.diff))} difference between the priced work list (BoQ) and the client's order (PO), but it's now ${money(Math.abs(diff))}. Check what changed, then accept the new gap or fix it.`
+          : diff > 0 ? `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the client's order (PO) is ${money(job.contractValue)}. Ask them to raise the order, or accept the gap.`
+          : `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the client's order (PO) is ${money(job.contractValue)}. Check nothing is missing from the BoQ, or accept the gap.`,
         hint: `BoQ ${money(scopeBase)} + ${job.uplift1}% + ${job.uplift2}% = ${money(withUplifts)}; PO is ${money(job.contractValue)} (${diff > 0 ? 'over' : 'under'} by ${money(Math.abs(diff))}). Tap to review or accept.` })
     }
   }
@@ -85,7 +85,7 @@ export function jobAlerts(job: Job, scope: ScopeItem[], vos: Variation[], vals: 
     info: `${toSend === 1 ? "A priced variation (extra work outside the original order) hasn't" : `${toSend} priced variations (extra work outside the original order) haven't`} been sent to the client yet. Send ${toSend === 1 ? 'it' : 'them'} so they can give the go-ahead.`,
     hint: 'Send for instruction so the clock starts' })
   if (!job.poNumber) alerts.push({ kind: 'stop', place: 'setup', text: 'No PO',
-    info: "No order number from the council yet. They won't pay an invoice without it, so add it before the next claim.", hint: 'Invoices will be rejected without it' })
+    info: "No order number from the client yet. They won't pay an invoice without it, so add it before the next claim.", hint: 'Invoices will be rejected without it' })
   if (unpriced) alerts.push({ kind: 'warn', place: 'vos', text: `${n(unpriced, 'VO')} unpriced`,
     info: `${unpriced === 1 ? 'A variation (extra work outside the original order) has' : `${unpriced} variations (extra work outside the original order) have`} no rate yet, so ${unpriced === 1 ? 'it' : 'they'} can't be claimed. Add the code and rate from the schedule of rates.`,
     hint: 'Add SoR code and rate so they can be claimed' })

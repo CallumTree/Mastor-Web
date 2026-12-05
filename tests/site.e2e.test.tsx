@@ -6,6 +6,11 @@ vi.mock('../src/lib/photos', async orig => {
   const real = await orig<typeof import('../src/lib/photos')>()
   return { ...real, savePhoto: (f: File) => real.saveImageBlob(f) }
 })
+// the test browser can't decode audio: the microphone hands back a finished WAV when stopped
+vi.mock('../src/lib/voice', async orig => {
+  const real = await orig<typeof import('../src/lib/voice')>()
+  return { ...real, startRecording: async () => ({ stop: async () => new Blob(['RIFF-wav'], { type: 'audio/wav' }), cancel: () => {} }) }
+})
 import App from '../src/App'
 import { SiteTab } from '../src/screens/SiteTab'
 import { db, meta, wipeLocal } from '../src/lib/db'
@@ -162,5 +167,20 @@ describe('site screen', () => {
     render(<SiteTab job={job()} alerts={alerts} onVoice={() => {}} onPhoto={() => {}} onDayworks={() => {}} onJobs={() => {}} onOpenJob={() => {}} more={[]} />)
     expect(document.querySelectorAll('.kit-alert').length).toBe(1)
     expect(screen.getByText('Alert 2')).toBeTruthy()
+  })
+  it('a voice note recorded on the site tab, at phone width, is saved to today’s diary', async () => {
+    wide(false)
+    await db.putJob(job())
+    lastUsed('js')
+    render(<App />)
+    click(await screen.findByRole('button', { name: 'Tap to talk' }))
+    click(await screen.findByRole('button', { name: 'Stop and save' }))
+    await waitFor(async () => expect((await db.diary('js')).filter(d => d.type === 'voice')).toHaveLength(1))
+    const [v] = (await db.diary('js')).filter(d => d.type === 'voice')
+    const { dayKey } = await import('../src/lib/dates')
+    expect(v.date).toBe(dayKey())
+    expect(await db.photo(v.mediaId!)).toBeTruthy()   // the recording itself is on the device
+    await waitFor(() => expect(document.querySelector('.sheet')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Tap to talk' })).toBeTruthy()   // still on site
   })
 })

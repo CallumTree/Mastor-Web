@@ -336,7 +336,7 @@ Used by the meeting view and the office overview; the site screen takes only the
 - **FigureTile:** a Panel holding an uppercase label, a mono value (28px) and an optional note. The leak sits on the tile's right edge, so it never reaches the figure. Money is in pence.
 - **ProgressBar:** a 100% track with a cyan fill; `glow` lights the fill (office jobs panel). **ProgressRing:** a 220px ring, cyan to violet arc, with `role="img"` and the label "35% agreed" (or "done" for an operative).
 - **GlowLayer:** the beam, wash, haze and horizon, absolutely placed. Contract: its parent must carry `kit-glow-host` (`position: relative; isolation: isolate`), which keeps the layer at `z-index: -1` beneath all content, positioned or not.
-- **AlertList:** one line per alert: the short trade term in its tone (gold for stop and warn, white for do), an (i) button ("What this means", one open at a time). Opening it shows the plain-English sentence and, under it, "Next: " and the figures-and-step hint. The row itself still goes where the alert is dealt with.
+- **AlertList:** one line per alert: the short trade term in its tone (gold for stop and warn, white for do), an (i) button named for its alert (`What “No PO” means`, `aria-controls` to its info; one open at a time; the week's Mastor rows on Plan carry the same (i)). Opening it shows the plain-English sentence and, under it, "Next: " and the figures-and-step hint. The row itself still goes where the alert is dealt with.
 - **Tap to talk:** a 208px white disc with a cyan aura (`.kit-talk`); tap to record, tap again to stop. The only light on the site screen.
 
 ### The Alert Wording Rule

@@ -39555,7 +39555,9 @@ function portfolio(jobs, scope, vos, vals, now = /* @__PURE__ */ new Date()) {
     if (d.getFullYear() !== year) continue;
     const job = jobs.find((j) => j.id === v.jobId);
     if (!job) continue;
-    months[d.getMonth()].value += valTotals(job, v.id, scope, vos).gross;
+    const month = months[d.getMonth()];
+    if (!month) continue;
+    month.value += valTotals(job, v.id, scope, vos).gross;
   }
   const voGroups = Object.keys(VO_GROUP_SHORT).map((key) => ({ key, label: VO_GROUP_SHORT[key], value: 0, count: 0, unpriced: 0 }));
   for (const job of jobs) {
@@ -39626,7 +39628,7 @@ function jobAlerts(job, scope, vos, vals, orders, now = Date.now(), diary) {
         kind: "stop",
         place: "gap",
         text: acc ? "PO gap changed" : diff > 0 ? "BoQ over PO" : "BoQ under PO",
-        info: acc ? `You accepted a ${money(Math.abs(acc.diff))} difference between the priced work list (BoQ) and the council's order (PO), but it's now ${money(Math.abs(diff))}. Check what changed, then accept the new gap or fix it.` : diff > 0 ? `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the council's order (PO) is ${money(job.contractValue)}. Ask them to raise the order, or accept the gap.` : `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the council's order (PO) is ${money(job.contractValue)}. Check nothing is missing from the BoQ, or accept the gap.`,
+        info: acc ? `You accepted a ${money(Math.abs(acc.diff))} difference between the priced work list (BoQ) and the client's order (PO), but it's now ${money(Math.abs(diff))}. Check what changed, then accept the new gap or fix it.` : diff > 0 ? `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the client's order (PO) is ${money(job.contractValue)}. Ask them to raise the order, or accept the gap.` : `The priced work list (BoQ) comes to ${money(withUplifts)} with uplifts, but the client's order (PO) is ${money(job.contractValue)}. Check nothing is missing from the BoQ, or accept the gap.`,
         hint: `BoQ ${money(scopeBase)} + ${job.uplift1}% + ${job.uplift2}% = ${money(withUplifts)}; PO is ${money(job.contractValue)} (${diff > 0 ? "over" : "under"} by ${money(Math.abs(diff))}). Tap to review or accept.`
       });
     }
@@ -39695,7 +39697,7 @@ function jobAlerts(job, scope, vos, vals, orders, now = Date.now(), diary) {
     kind: "stop",
     place: "setup",
     text: "No PO",
-    info: "No order number from the council yet. They won't pay an invoice without it, so add it before the next claim.",
+    info: "No order number from the client yet. They won't pay an invoice without it, so add it before the next claim.",
     hint: "Invoices will be rejected without it"
   });
   if (unpriced) alerts.push({

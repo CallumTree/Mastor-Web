@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-li
 import App from '../src/App'
 import { db, meta, wipeLocal } from '../src/lib/db'
 import type { DiaryEntry, Job } from '../src/lib/types'
+import { doneMark } from '../src/lib/siteDone'
 
 const click = (el: Element) => fireEvent.click(el)
 const wide = (on: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width') ? !on : false, media: q, addEventListener() {}, removeEventListener() {} }))
@@ -71,7 +72,7 @@ describe('office overview', () => {
     await screen.findByRole('button', { name: 'Done: Meet Dave about the bathroom' })
     click(screen.getByRole('button', { name: 'Done: Meet Dave about the bathroom' }))
     await waitFor(async () => expect((await db.diary('ja'))[0].doneAt).toBeTruthy())
-    const i = await screen.findAllByRole('button', { name: 'What this means' })
+    const i = await screen.findAllByRole('button', { name: /^What “.+” means$/ })
     click(i[0])
     expect(await screen.findByText(/Next:/)).toBeTruthy()
   })
@@ -98,7 +99,7 @@ describe('office overview', () => {
     render(<App />)
     expect(await screen.findByText('1 VO not measured')).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/£/)
-    click(screen.getAllByRole('button', { name: 'What this means' })[0])
+    click(screen.getAllByRole('button', { name: /^What “.+” means$/ })[0])
     expect(document.body.textContent).not.toMatch(/£/)
   })
 
@@ -119,5 +120,29 @@ describe('office overview', () => {
     await screen.findByRole('button', { name: /Windsor Road/ })
     expect(screen.queryByText('Total job value')).toBeNull()
     expect(screen.queryByRole('img', { name: 'Money agreed per month' })).toBeNull()
+  })
+  it('the share agreed counts live jobs on both sides, so a finished job can never push it past 100%', async () => {
+    wide(true)
+    await seed()   // live job: £10,000, £1,500 agreed
+    // a finished job with £20,000 agreed: the old sum put it over the live jobs' value (215%)
+    await db.putJob(job({ id: 'jd', name: 'Done Job', status: 'Complete', contractValue: 20000, createdAt: 0 }))
+    await db.putScope({ ...line('d1', 20000, 'vd'), jobId: 'jd' })
+    await db.putValuation({ id: 'vd', jobId: 'jd', number: 1, status: 'Issued', createdAt: 1, issuedAt: now, review: { sentAt: now, rounds: 1, agreedAt: now } })
+    render(<App />)
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    expect(within(tile('Total job value')).getByText('15% agreed or with the client')).toBeTruthy()
+  })
+
+  it('lines done agree with the meeting view: a line marked done on site counts on both', async () => {
+    wide(true)
+    await seed()   // s1, s2 in valuations; s3 not
+    await db.putDiary(doneMark(job(), line('s3', 250, null) as never))
+    await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
+    render(<App />)
+    expect(await screen.findByText('3 of 3 lines done · 100%')).toBeTruthy()
+    click(screen.getByRole('button', { name: /Windsor Road/ }))
+    const head = await screen.findByTestId('meeting-head')
+    expect(within(head).getByRole('img', { name: '100% done' })).toBeTruthy()
+    expect(head.textContent).toMatch(/3 of 3/)
   })
 })

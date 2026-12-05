@@ -15,8 +15,12 @@ const alerts = [
 describe('AlertList', () => {
   it('opens one (i) at a time and closes on a second tap', () => {
     render(<AlertList alerts={alerts} />)
-    const eyes = screen.getAllByRole('button', { name: 'What this means' })
+    const eyes = screen.getAllByRole('button', { name: /^What “.+” means$/ })
     expect(eyes).toHaveLength(3)
+    // each (i) is named for its alert and points at its own info
+    expect(eyes.map(e => e.getAttribute('aria-label'))).toEqual(['What “No PO” means', 'What “Valuation late” means', 'What “Create the invoice” means'])
+    expect(new Set(eyes.map(e => e.getAttribute('aria-controls'))).size).toBe(3)
+    expect(eyes.every(e => document.getElementById(e.getAttribute('aria-controls')!))).toBe(true)
     fireEvent.click(eyes[1])
     expect(screen.getByText('Info about the valuation')).toBeTruthy()
     expect(screen.queryByText('Info about the PO')).toBeNull()
@@ -42,7 +46,7 @@ describe('AlertList hint', () => {
   it('shows the next step only while the (i) is open', () => {
     render(<AlertList alerts={[{ id: 'h', text: 'Orders late', info: 'Late info', hint: 'ORD-7 12 High St', tone: 'stop' }]} />)
     expect(screen.queryByText(/ORD-7/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'What this means' }))
+    fireEvent.click(screen.getByRole('button', { name: /^What “.+” means$/ }))
     expect(screen.getByText('Late info')).toBeTruthy()
     expect(screen.getByText(/Next: ORD-7 12 High St/)).toBeTruthy()
   })

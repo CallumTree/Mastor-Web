@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import type { DiaryEntry, Job } from '../lib/types'
 import { dayKey, addDays, prettyDay } from '../lib/dates'
 import { dayParts, fullDay, isOpen, jobLine, lateBy, newPlan, placeOf, shortDay, todosFor, visible, weekLine, type LineDay } from '../lib/plan'
@@ -299,6 +299,8 @@ export function WeekLine({ jobs, entries, alerts = [], onOpen, onToggle }: {
   onToggle?: (e: DiaryEntry) => void
 }) {
   const { money } = useAccess()
+  const [info, setInfo] = useState<string | null>(null)   // the one (i) open
+  const uidBase = useId()
   const today = dayKey()
   const w = useMemo(() => weekLine(jobs, entries, today, { money }), [jobs, entries, today, money])
   const fromMastor = money ? alerts : []
@@ -326,14 +328,19 @@ export function WeekLine({ jobs, entries, alerts = [], onOpen, onToggle }: {
   const mastor = (a: WeekAlert, i: number | string) => {
     const [fact, ...rest] = a.hint.split(' · ')
     const plate = a.kind === 'stop' || a.kind === 'warn'
+    const term = a.text.replace(/ — /g, ' · '), key = `m${i}`, isOpen = info === key, infoId = `${uidBase}-${key}-info`
     return (
-      <div key={`m${i}`} className="pl-item wk-item">
+      <div key={`m${i}`} className="pl-item wk-item wk-m">
         <button className="pl-open grow" onClick={() => onOpen(a.jobId, a.tab)} aria-describedby={`wk-m${i}`}>
-          <span className="pl-t">{a.text.replace(/ — /g, ' · ')}</span>
+          <span className="pl-t">{term}</span>
           <span className="pl-m" id={`wk-m${i}`} aria-hidden="true"><span className="pl-job">{name(a.jobId)}</span>
             {plate && <span className={'plate pl-late plate-' + a.kind}>{a.kind === 'stop' ? stop : <SignMark kind="warn" size={12} />}{fact}</span>}
             {['From Mastor', ...(plate ? rest : [fact, ...rest])].filter(Boolean).join(' · ')}</span>
         </button>
+        {/* the same (i) as every alert: the plain-English why, then the next step */}
+        <button type="button" className="kit-alert-i" aria-label={`What “${term}” means`} aria-expanded={isOpen} aria-controls={infoId}
+          onClick={() => setInfo(isOpen ? null : key)}>i</button>
+        <p id={infoId} className="kit-alert-info" hidden={!isOpen}>{isOpen && <>{a.info}{a.hint && <span className="kit-alert-hint">Next: {a.hint}</span>}</>}</p>
       </div>
     )
   }
