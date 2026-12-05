@@ -39647,21 +39647,21 @@ function jobAlerts(job, scope, vos, vals, orders, now = Date.now(), diary) {
       kind: "stop",
       place: "vals",
       deadline: true,
-      text: "Payment overdue",
+      text: `${ref} payment overdue`,
       info: `The client should have paid ${money(c.owed)} for ${ref} by ${ukDate(dueAt(v, job))}. Chase them for payment.`,
       hint: `${c.text} \xB7 ${ref} ${money(c.owed)} \xB7 chase the client`
     });
     else if (c.tone === "due" && c.who === "us") alerts.push({
       kind: "do",
       place: "vals",
-      text: "Agreed \u2014 invoice it",
+      text: `${ref} agreed \u2014 invoice it`,
       info: `The client has agreed ${ref}, so the ${money(c.owed)} can be invoiced now. Create the invoice and send it to accounts.`,
       hint: `${ref} ${money(c.owed)} \xB7 send it to accounts`
     });
     else if (c.tone === "due") alerts.push({
       kind: "warn",
       place: "vals",
-      text: "Payment due soon",
+      text: `${ref} payment due soon`,
       info: `The client is due to pay ${money(c.owed)} for ${ref} by ${ukDate(dueAt(v, job))}. Nothing to do yet, but chase them if it doesn't arrive.`,
       hint: `${c.text} \xB7 ${ref} ${money(c.owed)}`
     });
@@ -39725,13 +39725,13 @@ function jobAlerts(job, scope, vos, vals, orders, now = Date.now(), diary) {
     });
   } else if (r.state === "due" || r.state === "late") {
     const due = r.state === "due", ref = valRef(r.next);
-    const late2 = `Nothing claimed since ${day2(r.since)}. This month's claim goes in by ${day2(r.until)}.`;
+    const missed = `Nothing claimed since ${day2(r.since)}, and this month's claim should have gone in by ${day2(r.until)}`;
     if (open2 && openTotals && openTotals.lines > 0) alerts.push({
       kind: due ? "do" : "warn",
       place: "vals",
       deadline: true,
       text: due ? `${ref} ready to send` : "Valuation late",
-      info: due ? `It's valuation week, when the monthly claim goes in: ${ref} has ${money(openTotals.gross)} ticked in. Check it and send it to the client by ${day2(r.until)}.` : late2,
+      info: due ? `It's valuation week, when the monthly claim goes in: ${ref} has ${money(openTotals.gross)} ticked in. Check it and send it to the client by ${day2(r.until)}.` : `${missed}: ${ref} already has ${lines(openTotals.lines)} worth ${money(openTotals.gross)} ticked in, so check it and send it to the client now.`,
       hint: `${due ? `${money(openTotals.gross)} \xB7 ${lines(openTotals.lines)}` : `${ref} ${money(openTotals.gross)} ready \xB7 was due ${weekText(r)}`} \xB7 ${lastText(r)}`
     });
     else if (diary) {
@@ -39741,7 +39741,7 @@ function jobAlerts(job, scope, vos, vals, orders, now = Date.now(), diary) {
         place: "scope",
         deadline: true,
         text: due ? "Valuation week" : "Valuation late",
-        info: due ? `It's valuation week, when the monthly claim goes in, but nothing is ticked in for ${ref} yet. Tick in the work done since ${day2(r.since)} and send it by ${day2(r.until)}.` : `${late2.slice(0, -1)}, and nothing is ticked in for ${ref}. Tick in the work done and send it.`,
+        info: due ? `It's valuation week, when the monthly claim goes in, but nothing is ticked in for ${ref} yet. Tick in the work done since ${day2(r.since)} and send it by ${day2(r.until)}.` : `${missed}, but nothing is ticked in for ${ref} yet. Tick in the work done and send it to the client.`,
         hint: `${n(k, "site day")} since ${r.last ? lastText(r).replace(/^last one /, "") : "the start"}${due ? "" : ` \xB7 was due ${weekText(r)}`}`
       });
     }

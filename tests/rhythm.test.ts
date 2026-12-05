@@ -88,7 +88,7 @@ ok(a?.place === 'scope' && a.text === 'Valuation week' && a.info.includes('nothi
 ok(!jobAlerts(job(), s1, [], [paidV1], [], at('2026-11-03'), []).alerts.some(a => a.deadline), 'no work since → nothing to say')
 ok(A('2026-10-20', [paidV1, open], [], job({ status: 'Complete' })).some(a => a.kind === 'do' && a.text === 'VAL II ready' && a.hint.startsWith('£1,000.00')), 'finished job: the final valuation is ready whenever')
 ok(A('2026-11-06', [sent('2026-10-20')]).some(a => a.kind === 'stop' && a.deadline && a.text === 'VAL I waiting 17 days'), 'a review two weeks old → chase for agreement')
-ok(A('2026-11-06', [agreed]).some(a => a.kind === 'do' && a.text === 'Agreed — invoice it' && a.info.includes('VAL I')), 'agreed → the invoice is the next step')
+ok(A('2026-11-06', [agreed]).some(a => a.kind === 'do' && a.text === 'VAL I agreed — invoice it'), 'agreed → the invoice is the next step')
 ok(A('2026-11-06', [changed]).some(a => a.text === 'VAL I changes asked' && a.hint.startsWith('“No. 18 kitchen not finished”')), 'changes asked → say what')
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0)

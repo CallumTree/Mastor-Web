@@ -64,11 +64,11 @@ export function jobAlerts(job: Job, scope: ScopeItem[], vos: Variation[], vals: 
       if (c.tone === 'late') alerts.push({ kind: 'stop', place: 'vals', deadline: true, text: `${ref} waiting ${c.days} days`, info, hint: 'Not agreed yet · chase for agreement' })
       else if (c.tone === 'due') alerts.push({ kind: 'warn', place: 'vals', text: `${ref} waiting ${c.days} days`, info, hint: 'Chase for agreement' })
     }
-    else if (c.tone === 'late') alerts.push({ kind: 'stop', place: 'vals', deadline: true, text: 'Payment overdue',
+    else if (c.tone === 'late') alerts.push({ kind: 'stop', place: 'vals', deadline: true, text: `${ref} payment overdue`,
       info: `The client should have paid ${money(c.owed)} for ${ref} by ${ukDate(dueAt(v, job)!)}. Chase them for payment.`, hint: `${c.text} · ${ref} ${money(c.owed)} · chase the client` })
-    else if (c.tone === 'due' && c.who === 'us') alerts.push({ kind: 'do', place: 'vals', text: 'Agreed — invoice it',
+    else if (c.tone === 'due' && c.who === 'us') alerts.push({ kind: 'do', place: 'vals', text: `${ref} agreed — invoice it`,
       info: `The client has agreed ${ref}, so the ${money(c.owed)} can be invoiced now. Create the invoice and send it to accounts.`, hint: `${ref} ${money(c.owed)} · send it to accounts` })
-    else if (c.tone === 'due') alerts.push({ kind: 'warn', place: 'vals', text: 'Payment due soon',
+    else if (c.tone === 'due') alerts.push({ kind: 'warn', place: 'vals', text: `${ref} payment due soon`,
       info: `The client is due to pay ${money(c.owed)} for ${ref} by ${ukDate(dueAt(v, job)!)}. Nothing to do yet, but chase them if it doesn't arrive.`, hint: `${c.text} · ${ref} ${money(c.owed)}` })
   }
   const waiting = vos.filter(v => { const c = voCourt(v, vals, now); return c.who === 'client' && (c.days ?? 0) >= VO_CHASE_AMBER })
@@ -101,17 +101,19 @@ export function jobAlerts(job: Job, scope: ScopeItem[], vos: Variation[], vals: 
     hint: `${money(openTotals.gross)} · ${lines(openTotals.lines)} — check it and send it for review` }) }
   else if (r.state === 'due' || r.state === 'late') {
     const due = r.state === 'due', ref = valRef(r.next)
-    const late = `Nothing claimed since ${day(r.since)}. This month's claim goes in by ${day(r.until)}.`
+    // late: the week has passed, so the deadline is said in the past
+    const missed = `Nothing claimed since ${day(r.since)}, and this month's claim should have gone in by ${day(r.until)}`
     if (open && openTotals && openTotals.lines > 0) alerts.push({ kind: due ? 'do' : 'warn', place: 'vals', deadline: true,
       text: due ? `${ref} ready to send` : 'Valuation late',
-      info: due ? `It's valuation week, when the monthly claim goes in: ${ref} has ${money(openTotals.gross)} ticked in. Check it and send it to the client by ${day(r.until)}.` : late,
+      info: due ? `It's valuation week, when the monthly claim goes in: ${ref} has ${money(openTotals.gross)} ticked in. Check it and send it to the client by ${day(r.until)}.`
+        : `${missed}: ${ref} already has ${lines(openTotals.lines)} worth ${money(openTotals.gross)} ticked in, so check it and send it to the client now.`,
       hint: `${due ? `${money(openTotals.gross)} · ${lines(openTotals.lines)}` : `${ref} ${money(openTotals.gross)} ready · was due ${weekText(r)}`} · ${lastText(r)}` })
     else if (diary) {
       const k = siteDaysSince(r, diary, job.id)
       if (k) alerts.push({ kind: due ? 'do' : 'warn', place: 'scope', deadline: true,
         text: due ? 'Valuation week' : 'Valuation late',
         info: due ? `It's valuation week, when the monthly claim goes in, but nothing is ticked in for ${ref} yet. Tick in the work done since ${day(r.since)} and send it by ${day(r.until)}.`
-          : `${late.slice(0, -1)}, and nothing is ticked in for ${ref}. Tick in the work done and send it.`,
+          : `${missed}, but nothing is ticked in for ${ref} yet. Tick in the work done and send it to the client.`,
         hint: `${n(k, 'site day')} since ${r.last ? lastText(r).replace(/^last one /, '') : 'the start'}${due ? '' : ` · was due ${weekText(r)}`}` })
     }
   }

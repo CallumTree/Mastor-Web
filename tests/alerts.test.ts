@@ -36,8 +36,8 @@ const a1 = run(job({ poNumber: '', contractValue: 1000 }), s1, vos1, [v1, v2], [
 ok(find(a1, 'No PO')?.info === "No order number from the council yet. They won't pay an invoice without it, so add it before the next claim.", 'No PO: says what it means and what to do')
 ok(find(a1, 'BoQ over PO')?.info === `The priced work list (BoQ) comes to ${money(1700)} with uplifts, but the council's order (PO) is ${money(1000)}. Ask them to raise the order, or accept the gap.`, 'BoQ over PO: both figures, and the way out')
 ok(find(a1, 'BoQ over PO')?.hint.includes(money(700)) === true, 'BoQ over PO: the £ difference stays in the hint')
-ok(find(a1, 'Valuation late')?.info === `Nothing claimed since ${ukDate(at('2026-09-01'))}. This month's claim goes in by ${ukDate(at('2026-10-07'))}.`, 'Valuation late: when the last claim was and the deadline')
-ok(find(a1, 'Payment overdue')?.info.includes('VAL I') && find(a1, 'Payment overdue')?.info.includes(money(500)) === true, 'Payment overdue: which valuation and how much')
+ok(find(a1, 'Valuation late')?.info === `Nothing claimed since ${ukDate(at('2026-09-01'))}, and this month's claim should have gone in by ${ukDate(at('2026-10-07'))}: VAL II already has 1 line worth ${money(1200)} ticked in, so check it and send it to the client now.`, 'Valuation late: last claim, the missed deadline in the past, and what is already ticked in to send')
+ok(find(a1, 'VAL I payment overdue')?.info.includes(money(500)) === true, 'Payment overdue: which valuation and how much')
 ok(find(a1, 'VO waiting 15 days')?.info.startsWith('A variation (extra work outside the original order) was sent to the client 15 days ago') === true, 'VO waiting: says how long, and what a VO is')
 ok(!!find(a1, '1 VO not sent') && !!find(a1, '1 VO unpriced') && !!find(a1, '1 VO not measured'), 'VOs not sent / unpriced / not measured')
 ok(!!find(a1, '1 to-do late') && find(a1, '1 to-do late')?.hint.includes('Order skip') === true, 'late to-do')
@@ -55,9 +55,9 @@ ok(!!find(run(job(), s3, [], [askChanges(sentOn('2026-11-03'), 'Wet room', at('2
 ok(find(run(job(), s3, [], [sentOn('2026-10-20')], [], '2026-11-06'), 'VAL I waiting 17 days')?.kind === 'stop', 'review late')
 ok(find(run(job(), s3, [], [sentOn('2026-10-29')], [], '2026-11-06'), 'VAL I waiting 8 days')?.kind === 'warn', 'review due')
 const agreed = markAgreed(sentOn('2026-11-03'), at('2026-11-05'))
-ok(find(run(job(), s3, [], [agreed], [], '2026-11-06'), 'Agreed — invoice it')?.info.includes('VAL I') === true, 'agreed: invoice it')
+ok(find(run(job(), s3, [], [agreed], [], '2026-11-06'), 'VAL I agreed — invoice it')?.info.includes(money(1000)) === true, 'agreed: invoice it')
 const invoiced = { ...agreed, invoiceNumber: 'TS-1', invoiceDate: at('2026-10-10') }
-ok(!!find(run(job(), s3, [], [invoiced], [], '2026-11-06'), 'Payment due soon'), 'payment due soon')
+ok(!!find(run(job(), s3, [], [invoiced], [], '2026-11-06'), 'VAL I payment due soon'), 'payment due soon')
 
 // 4 · the valuation week
 const paid = val('v1', 1, { issuedAt: at('2026-10-03'), review: { sentAt: at('2026-10-03'), rounds: 1, agreedAt: at('2026-10-04') }, invoiceNumber: 'TS-1', invoiceDate: at('2026-10-05'), paidAt: at('2026-10-20'), paidAmount: 1200 })   // £1,000 + VAT
@@ -67,7 +67,12 @@ ok(find(run(job(), s4, [], [paid, open], [], '2026-11-03'), 'VAL II ready to sen
 ok(!!find(run(job({ status: 'Complete' }), s4, [], [paid, open], [], '2026-11-20'), 'VAL II ready'), 'finished job: ready whenever')
 const s4b = [line('a', 1000, 'v1'), line('b', 400)]
 ok(!!find(run(job(), s4b, [], [paid], [], '2026-11-03', [site('2026-10-15')]), 'Valuation week'), 'valuation week, nothing ticked in')
-ok(!!find(run(job(), s4b, [], [paid], [], '2026-11-20', [site('2026-10-15')]), 'Valuation late'), 'valuation late, nothing ticked in')
+ok(find(run(job(), s4b, [], [paid], [], '2026-11-20', [site('2026-10-15')]), 'Valuation late')?.info.includes('nothing is ticked in for VAL II') === true, 'valuation late, nothing ticked in')
+
+// two unpaid valuations on one job: each alert names its own
+const two = run(job(), [line('a', 500, 'v1'), line('b', 300, 'v2')], [], [val('v1', 1, { issuedAt: at('2026-09-01') }), val('v2', 2, { issuedAt: at('2026-09-10') })], [], '2026-11-20')
+  .filter(a => a.text.endsWith('payment overdue')).map(a => a.text)
+ok(two.length === 2 && two[0] !== two[1] && two.includes('VAL I payment overdue') && two.includes('VAL II payment overdue'), 'two overdue valuations read differently')
 
 // 5 · orders jobs and empty jobs
 const oj = job({ kind: 'orders' })
@@ -78,6 +83,8 @@ ok(!!find(run(oj, [], [], [], [], '2026-11-10'), 'No orders yet'), 'no orders ye
 ok(!!find(run(job(), [], [], [], [], '2026-08-10'), 'No scope yet'), 'no scope yet')
 
 // every alert: a short term that fits, and one plain sentence
+const lateOnes = all.filter(a => a.text === 'Valuation late')
+ok(lateOnes.length >= 2 && lateOnes.every(a => a.info.includes('should have gone in by') && !a.info.includes('goes in by')), 'a late valuation says the deadline in the past')
 const bad = all.filter(a => !(typeof a.info === 'string' && a.info.length > 20 && a.info.endsWith('.') && a.text.length <= 28 && a.info !== a.text))
 ok(all.length >= 24 && bad.length === 0, `every alert (${all.length}) has a short term and a sentence${bad.length ? ' — not: ' + bad.map(a => a.text).join(', ') : ''}`)
 ok(!all.some(a => /^(PO|BoQ|VO|VAL|SoR)$/.test(a.text)), 'no alert is a bare abbreviation')
