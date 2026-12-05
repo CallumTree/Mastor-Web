@@ -270,7 +270,7 @@ export function JobView(p: {
         {tab !== 'site' && <Hero job={job} compact={tab !== 'home'} rail={jobRail(job, scope, vals, vos, access.money, p.diary)} onBack={onBack} onSetup={onSetup} onClerk={() => setTab('ask')} inClerk={tab === 'ask'} />}
         {tab === 'site' && <SiteTab job={job} error={capErr}
           alerts={jobAlerts(job, scope, vos, vals, p.orders, Date.now(), p.diary).alerts} onOpenAlert={a => setTab(a.place === 'gap' || a.place === 'setup' ? 'home' : a.place)}
-          onVoice={() => setQuickVoice(true)} onPhoto={f => quickAdd(f, 'photo')} onDayworks={() => p.onDayworks(true)} onJobs={p.onJobs ?? onBack}
+          onVoice={() => setQuickVoice(true)} onPhoto={f => quickAdd(f, 'photo')} onDayworks={() => p.onDayworks(true)} onJobs={p.onJobs ?? onBack} onOpenJob={() => setTab('home')}
           more={[
             { label: 'Video', file: { accept: 'video/*', onFile: f => quickAdd(f, 'video') } },
             { label: 'Variation', onClick: () => onLogVariation() },

@@ -1289,11 +1289,14 @@ button.kit-alert-main { cursor: pointer; }
 /* site screen: capture first (SiteTab). Flat and high-contrast for sunlight; the talk button and its aura are the one
    light on it (kit classes, so the flat-site checks pass them on blur, radial, shadow and radius only). No motion. */
 .site { display: flex; flex-direction: column; padding-top: 14px; min-height: calc(100dvh - var(--nav-h) - var(--cap-rise) - 48px); }
-.site-job { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; width: 100%; min-height: 56px; padding: 12px 16px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); color: var(--white); font: inherit; text-align: left; cursor: pointer; }
-.site-job-name { grid-column: 1; font-size: 17px; font-weight: 600; }
-.site-job-sub { grid-column: 1; font-size: 13px; color: var(--meta); }
-.site-job-change { grid-column: 2; grid-row: 1 / span 2; font-size: 14px; color: var(--ink-2); }
+.site-job { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; width: 100%; min-height: 56px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.site-job button { background: none; border: 0; color: var(--white); font: inherit; text-align: left; cursor: pointer; min-height: 56px; }
+.site-job-open { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 12px 16px; }
+.site-job-name { font-size: 17px; font-weight: 600; }
+.site-job-sub { font-size: 13px; color: var(--meta); }
+.site-job .site-job-change { min-width: 76px; padding: 0 16px; border-left: 1px solid var(--line); font-size: 14px; color: var(--ink-2); text-align: center; }
+.site-job button:focus-visible { outline: 2px solid var(--white); outline-offset: -4px; }
 .site-talk { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 0 24px; }
 .site-talk-say { margin: 52px 0 0; max-width: 280px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
 .site-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

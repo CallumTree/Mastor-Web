@@ -159,7 +159,7 @@ describe('site screen', () => {
   it('with 8 alerts only one site line shows', () => {
     const a = (i: number, site: boolean): JobAlert => ({ kind: i % 2 ? 'warn' : 'stop', text: `Alert ${i}`, info: `Why ${i}`, hint: '', place: 'scope', site })
     const alerts = [a(0, false), a(1, false), a(2, true), a(3, false), a(4, true), a(5, true), a(6, false), a(7, true)]
-    render(<SiteTab job={job()} alerts={alerts} onVoice={() => {}} onPhoto={() => {}} onDayworks={() => {}} onJobs={() => {}} more={[]} />)
+    render(<SiteTab job={job()} alerts={alerts} onVoice={() => {}} onPhoto={() => {}} onDayworks={() => {}} onJobs={() => {}} onOpenJob={() => {}} more={[]} />)
     expect(document.querySelectorAll('.kit-alert').length).toBe(1)
     expect(screen.getByText('Alert 2')).toBeTruthy()
   })

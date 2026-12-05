@@ -9,10 +9,11 @@ import { isWide } from './wide'
 export type PlaceKey = 'job' | 'tab'
 
 const KEY = 'mastor.place'
-/** job: where this phone was (none on the jobs list); last: the last job opened, kept when you go back to the list */
+/** job: where this phone was (none on the jobs list); last: the last job opened, kept when you go back to the list.
+ *  Saved before `last` existed: the job it was in, else the job whose tab was set most recently (tabs run oldest first). */
 interface Saved { job: string | null; last: string | null; tabs: Record<string, string> }
 const saved = (): Saved => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return { job: s.job ?? null, last: s.last ?? s.job ?? null, tabs: s.tabs ?? {} } } catch { /* private window: the address only */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return { job: s.job ?? null, last: s.last ?? s.job ?? Object.keys(s.tabs ?? {}).slice(-1)[0] ?? null, tabs: s.tabs ?? {} } } catch { /* private window: the address only */ }
   return { job: null, last: null, tabs: {} }
 }
 

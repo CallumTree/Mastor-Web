@@ -12,11 +12,13 @@ import type { Job } from '../lib/types'
 /** A More option: a button, or (Video) a file picker. */
 export interface MoreItem { label: string; onClick?: () => void; file?: { accept: string; onFile: (f: File) => void } }
 
-export function SiteTab({ job, alerts, onVoice, onPhoto, onDayworks, onJobs, onOpenAlert, more, error }: {
+export function SiteTab({ job, alerts, onVoice, onPhoto, onDayworks, onJobs, onOpenJob, onOpenAlert, more, error }: {
   job: Job; alerts: JobAlert[]
   onVoice: () => void; onPhoto: (f: File) => void; onDayworks: () => void
   /** "Change": back to the jobs list */
   onJobs: () => void
+  /** the job's name: the job itself, on its meeting view */
+  onOpenJob: () => void
   onOpenAlert?: (a: JobAlert) => void
   more: MoreItem[]
   /** a capture that didn't save, and why */
@@ -29,11 +31,14 @@ export function SiteTab({ job, alerts, onVoice, onPhoto, onDayworks, onJobs, onO
   const items: AlertItem[] = first ? [{ id: `${first.place}-${alerts.indexOf(first)}`, text: first.text, info: first.info, hint: first.hint, tone: first.kind }] : []
   return (
     <div className="site">
-      <button type="button" className="site-job" onClick={onJobs}>
-        <span className="site-job-name">{job.name}</span>
-        {(job.address || job.client) && <span className="site-job-sub">{job.address || job.client}</span>}
-        <span className="site-job-change">Change</span>
-      </button>
+      {/* the job's name opens the job (its meeting view, one tap); Change goes back to the list for another job */}
+      <div className="site-job">
+        <button type="button" className="site-job-open" onClick={onOpenJob}>
+          <span className="site-job-name">{job.name}</span>
+          {(job.address || job.client) && <span className="site-job-sub">{job.address || job.client}</span>}
+        </button>
+        <button type="button" className="site-job-change" onClick={onJobs}>Change</button>
+      </div>
 
       <div className="site-talk">
         <div className="site-talk-core">

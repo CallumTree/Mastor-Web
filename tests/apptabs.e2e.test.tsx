@@ -92,6 +92,38 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
   })
 
+  it('upgrading from a phone saved on the jobs list (no last job kept): Site opens the job used most recently', async () => {
+    wide(false)
+    await db.putJob(job({ id: 'a', name: 'Ash Grove' }))
+    await db.putJob(job({ id: 'b', name: 'Beech Lane' }))
+    localStorage.setItem('mastor.place', JSON.stringify({ job: null, tabs: { b: 'scope', a: 'vals' } }))   // tabs: oldest first
+    render(<App />)
+    await screen.findByRole('button', { name: /Beech Lane/ })
+    click(tab('Site'))
+    expect(await screen.findByRole('button', { name: 'Tap to talk' })).toBeTruthy()
+    expect(screen.getByText('Ash Grove')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('mastor.place')!).tabs.a).toBe('vals')   // its last tab is kept
+  })
+
+  it('on the site tab the job’s name opens the job’s meeting view in one tap; Change still goes to Jobs', async () => {
+    wide(false)
+    await db.putJob(job())
+    localStorage.setItem('mastor.place', JSON.stringify({ job: 'ja', tabs: { ja: 'scope' } }))
+    render(<App />)
+    await screen.findByRole('button', { name: 'Tap to talk' })
+    click(screen.getByRole('button', { name: /^Windsor Road/ }))
+    await waitFor(() => expect(dock()).toBeTruthy())
+    expect(within(dock()!).getByRole('button', { name: 'Job' }).getAttribute('aria-current')).toBe('page')
+    expect(tabs()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
+
+    cleanup(); history.replaceState(null, '', '/'); render(<App />)
+    await screen.findByRole('button', { name: 'Tap to talk' })
+    click(screen.getByRole('button', { name: 'Change' }))
+    await screen.findByRole('button', { name: /Windsor Road/ })
+    expect(current()).toEqual(['Jobs'])
+  })
+
   it('tapping a job on Jobs opens its meeting view with the job dock, not the tabs', async () => {
     wide(false)
     await db.putJob(job())
