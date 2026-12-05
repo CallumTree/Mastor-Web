@@ -4,6 +4,7 @@ import { IconPin } from '../components/Icons'
 import { ByClaude } from '../components/Sign'
 import { NOTE_CATEGORIES } from '../lib/types'
 import { Field, Sheet, ConfirmDelete } from '../components/Ui'
+import { Panel } from '../components/Kit'
 import { uid } from '../lib/db'
 import { dayKey, prettyDay } from '../lib/dates'
 
@@ -79,12 +80,12 @@ export function NotesSheet({ job, notes, days = [], onSave, onDelete, onOpenDay,
         <div className="row"><h2 className="label bracket grow">All notes · {job.name}</h2><span className="hint mono">{all.length}</span></div>
         <div className="chips">{(['All', ...NOTE_CATEGORIES] as const).map(c => <button key={c} className={'chip' + (filter === c ? ' on' : '')} onClick={() => setFilter(c)}>{c}</button>)}</div>
         {all.length > 4 && <Field label="Search notes"><input value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. partition, officer, asbestos" /></Field>}
-        <div className="panel" style={{ padding: '0 14px' }}>
+        <Panel className="rows">
           {shown.length === 0 && <div className="muted" style={{ padding: '14px 0' }}>{all.length ? 'Nothing matches.' : 'No notes yet. Write them on the day, in the diary.'}</div>}
           {shown.map((n, i) => <div key={n.id} style={{ borderTop: i ? '1px solid var(--line)' : 'none' }}>
             {n.type === 'day' ? <NoteRow n={n} tag="Day" onOpen={() => { onClose(); onOpenDay?.(n.date) }} /> : <NoteRow n={n} onOpen={() => setEditing(n)} />}
           </div>)}
-        </div>
+        </Panel>
       </div>
     </Sheet>
   )

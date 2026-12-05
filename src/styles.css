@@ -266,6 +266,13 @@ label.btn { cursor: pointer; }
 .kit-panel.clip { overflow: hidden; }
 .kit-panel.val-card { padding: 12px; }
 .kit-panel.val-week { padding: 12px 14px; }
+.kit-panel.pad, .kit-panel.snug, .kit-panel.rows, .kit-panel.tight { border-radius: 16px; }   /* small panels in the diary, plan, notes and settings: one frame, flat */
+.kit-panel.pad { padding: 14px; }
+.kit-panel.snug { padding: 10px 14px; }
+.kit-panel.rows { padding: 0 14px; }
+.kit-panel.tight { padding: 2px 0; }
+.kit-panel > .jobs { background: none; border: 0; border-radius: 0; outline: 0; }   /* the jobs board inside its panel: the panel is the frame */
+.sheet .kit-panel { box-shadow: none; background: var(--panel-2); }
 .kit-panel .kit-panel.ledger { box-shadow: none; background: none; border: 0; padding: 0; }   /* a ledger inside a valuation card: one frame, one shadow */
 .kit-panel .label { color: var(--meta); }
 .ledger-in { display: grid; gap: 10px; }
@@ -519,11 +526,11 @@ label.row { cursor: pointer; }
 
 /* ---------- sheets ---------- */
 .sheet-bg { position: fixed; inset: 0; background: var(--scrim); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { background: var(--slate); color: var(--white); width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; border: 1px solid var(--rule-ctl); border-bottom: 0; border-radius: var(--r-md) var(--r-md) 0 0; padding: 12px 18px 28px; }
+.sheet { background: var(--panel); color: var(--white); width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; border: 1px solid var(--line-strong); border-bottom: 0; border-radius: var(--r-md) var(--r-md) 0 0; padding: 12px 18px 28px; }
 .sheet:focus { outline: none; }
 .sheet-top { position: sticky; top: -12px; z-index: 3; display: flex; align-items: center; justify-content: center; height: 44px; margin: -12px -8px 8px; background: inherit; }
 .sheet-handle { width: 36px; height: 3px; background: var(--rule-ctl); border-radius: 1px; }
-.sheet-x { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--rule-ctl); border-radius: var(--r-md); background: var(--slate); color: var(--white); font-size: 26px; line-height: 1; }
+.sheet-x { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel-2); color: var(--white); font-size: 26px; line-height: 1; }
 .sheet-x:hover { border-color: var(--white); }
 .sheet-ask { position: sticky; top: 34px; z-index: 3; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px; background: var(--amber); color: var(--on-signal); border-radius: var(--r); font-size: 15px; font-weight: 700; }
 .sheet-ask .btn { width: auto; min-height: 44px; padding: 0 14px; }
@@ -995,9 +1002,9 @@ input[type=radio]:focus-visible { outline: 2px solid var(--cyan); outline-offset
 .pl-item.done .pl-t { color: var(--meta); text-decoration: line-through; text-decoration-thickness: 1px; }
 .tick-box.sm { width: 22px; height: 22px; border-radius: var(--r-sm); flex: none; margin-top: 2px; }
 .ln-tray-b .pl-item { padding: 4px 6px 4px 12px; }
-.panel > .pl-item { gap: 10px; padding: 10px 12px; }
-.panel > .pl-item + .pl-item { border-top: 1px solid var(--rule); }
-.panel > .pl-item .pl-t small { display: block; font-weight: 450; }
+.panel > .pl-item, .kit-panel > .pl-item { gap: 10px; padding: 10px 12px; }
+.panel > .pl-item + .pl-item, .kit-panel > .pl-item + .pl-item { border-top: 1px solid var(--rule); }
+.panel > .pl-item .pl-t small, .kit-panel > .pl-item .pl-t small { display: block; font-weight: 450; }
 /* a two-way switch (To-do / Key date) */
 /* the operative's site list: houses fold to one row each (name, lines, how many done), each line a big Done.
    Done is a square that fills drafting white with a tick, the word beside it, 44px at least: gloves and glare. */

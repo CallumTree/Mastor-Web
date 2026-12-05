@@ -4,6 +4,7 @@ import { dayKey, addDays, prettyDay } from '../lib/dates'
 import { dayParts, fullDay, isOpen, jobLine, lateBy, newPlan, placeOf, shortDay, todosFor, visible, weekLine, type LineDay } from '../lib/plan'
 import { useAccess } from '../lib/access'
 import { ConfirmDelete, Field, Sheet } from '../components/Ui'
+import { Panel } from '../components/Kit'
 import { TradeMark } from '../components/Trade'
 import { ByClaude, SignMark } from '../components/Sign'
 import { IconChevron, IconLinkFrom, IconLinkTo } from '../components/Icons'
@@ -252,12 +253,12 @@ function PlanSheet({ job, item, entries, properties, trades, onSave, onDelete, o
         {e.type === 'event' && !isNew && (
           <div>
             <div className="field"><span>To-dos for this date</span></div>
-            {todos.length > 0 && <div className="panel" style={{ padding: '2px 0' }}>{todos.map(t => (
+            {todos.length > 0 && <Panel className="tight">{todos.map(t => (
               <div key={t.id} className="pl-item">
                 <span className={'tick-box sm' + (t.doneAt ? ' on' : '')} aria-hidden="true"><Check /></span>
                 <span className="grow pl-t">{t.note}<small className="pl-m">{t.doneAt ? 'done' : t.date ? (t.date < today ? lateBy(t.date, today) : `by ${shortDay(t.date)}`) : 'no date'}</small></span>
               </div>
-            ))}</div>}
+            ))}</Panel>}
             <div className="chips" style={{ marginTop: 8 }}>
               {([['Day before', -1], ['Week before', -7]] as const).map(([l, n]) => (
                 <button key={l} className="chip" onClick={() => onAddLinked(e, newPlan(job, 'todo', { linkId: e.id, date: addDays(e.date, n) < today ? today : addDays(e.date, n), property: e.property, trade: e.trade, office: e.office }))}>+ To-do, {l.toLowerCase()}</button>

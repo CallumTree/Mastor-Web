@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DiaryEntry, Job, Variation } from '../lib/types'
 import { Field, Sheet, ConfirmDelete } from '../components/Ui'
+import { Panel } from '../components/Kit'
 import { Markup } from '../components/Markup'
 import { ByClaude } from '../components/Sign'
 import { usePhotoThumb, usePhotoUrl } from '../lib/photos'
@@ -78,7 +79,7 @@ function MediaSheet({ e, rooms, vos, onSave, onDelete, onRaiseVo, onClose }: {
         {url && e.type === 'voice' ? <audio src={url} controls style={{ width: '100%' }} /> : url && (e.type === 'video'
           ? <video src={url} controls playsInline style={{ width: '100%', maxHeight: '52vh', background: 'var(--shell)', borderRadius: 'var(--r-sm)' }} />
           : <img src={showOriginal && originalUrl ? originalUrl : url} alt={caption || 'Site photo'} style={{ width: '100%', maxHeight: '52vh', objectFit: 'contain', background: 'var(--ground)', borderRadius: 'var(--r-sm)' }} />)}
-        {e.transcript && <div className="panel t-note"><div className="label">What was said</div>{e.transcript}</div>}
+        {e.transcript && <Panel className="t-note snug"><div className="label">What was said</div>{e.transcript}</Panel>}
         {e.originalMediaId && <button className="chip" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Showing original — tap for marked-up' : 'Show original'}</button>}
         <Field label="Caption"><input value={caption} onChange={x => setCaption(x.target.value)} placeholder="What does this show?" /></Field>
         <Field label="Room / area"><input value={room} onChange={x => setRoom(x.target.value)} list="diary-rooms" /></Field>
@@ -178,7 +179,7 @@ export function DiaryTab({ job, entries, rooms, vos, date, setDate, focusNote, o
         <button className="icon-btn" aria-label="Next day" disabled={date >= today} onClick={() => setDate(addDays(date, 1))} style={{ opacity: date >= today ? .35 : 1, transform: 'scaleX(-1)' }}><IconBack size={18} /></button>
       </div>
 
-      <div className="panel" style={{ padding: 14 }}>
+      <Panel className="pad">
         <div className="row" style={{ alignItems: 'flex-end', gap: 12 }}>
           <div className="grow"><Field label="Weather" hint={job.address ? undefined : 'Add the site address in job setup and the weather fills in itself.'}><input value={weather} onChange={e => setWeather(e.target.value)} onBlur={() => weather !== (day?.weather ?? '') && saveDay({ weather: weather.trim() })} placeholder={job.address ? 'Looking up…' : 'e.g. Dry, 12°C'} /></Field></div>
         </div>
@@ -201,7 +202,7 @@ export function DiaryTab({ job, entries, rooms, vos, date, setDate, focusNote, o
         {dayNotes.length > 0 && <div className="day-notes">
           {dayNotes.map(n => <NoteRow key={n.id} n={n} onDay onOpen={() => setNoteOpen(n)} />)}
         </div>}
-      </div>
+      </Panel>
 
       <div className="row">
         <h2 className="label bracket grow">Photos, video &amp; voice ({media.length})</h2>
