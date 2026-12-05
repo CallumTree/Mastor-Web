@@ -46,7 +46,7 @@ export function ProgressRing({ pct, caption, glow = true }: { pct: number; capti
   )
 }
 
-/** The beam and the horizon glow. Sits behind everything, never behind text-bearing surfaces' contrast: panels are opaque. */
+/** The beam and the horizon glow. Its parent must carry the `kit-glow-host` class (relative + isolated), which keeps the glow beneath all content, positioned or not. Panels are opaque, so no text sits on the glow. */
 export function GlowLayer() {
   return (
     <div className="kit-glow" aria-hidden="true">

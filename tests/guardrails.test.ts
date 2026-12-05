@@ -25,9 +25,9 @@ const allRules: Rule[] = CSS.flatMap(file => {
   while ((m = re.exec(s))) out.push({ file, sel: m[1].trim(), body: m[2], line: s.slice(0, m.index + m[1].length).split('\n').length })
   return out
 })
-/** The kit (src/components/Kit.tsx, AlertRow.tsx) is the approved office/meeting look: glow, light leaks, soft panels. It is exempt from the flat-site rules on blur, radial, shadow, gradient and radius; colour rules still apply to it. */
-const isKit = (r: Rule) => /\.kit-/.test(r.sel)
-const rules = allRules.filter(r => !isKit(r))   // flat-site rules
+/** The kit's own rules (every selector in the list starts with `.kit-`) are the approved office/meeting look: glow, light leaks, soft panels. They are exempt from the flat-site checks on blur, radial, shadow, gradient and radius only; colour and font checks still cover them, and site screens may not use the kit's glow (checked below). */
+const isKit = (r: Rule) => r.sel.split(',').every(s => /^\s*\.kit-/.test(s))
+const rules = allRules.filter(r => !isKit(r))   // the rules the glow-related flat-site checks look at
 const decls = (r: Rule) => r.body.split(';').map(d => d.trim()).filter(Boolean).map(d => { const i = d.indexOf(':'); return [d.slice(0, i).trim(), d.slice(i + 1).trim()] as const })
 const isTokenRule = (r: Rule) => /(^|,)\s*:root\b/.test(r.sel)
 const where = (r: Rule) => `${r.file}:${r.line} ${r.sel.replace(/\s+/g, ' ').slice(0, 70)}`
@@ -76,7 +76,7 @@ const roundTsx = TSX.flatMap(f => read(f).split('\n').map((l, i) => { const m = 
 ok(!round.length && !roundTsx.length, 'no pills, bubbles or soft cards: corners 4px at most', [...round, ...roundTsx])
 
 // ---- 5 · type: Mastor's own faces, never a default sans for anything; figures in the mono
-const fonts = rules.flatMap(r => decls(r).filter(([p, v]) => p === 'font-family' && !/^(var\(--(sans|mono|classic|cond|font-words|font-figures)\)|inherit)( !important)?$/.test(v)).map(([, v]) => `${where(r)} → ${v}`))
+const fonts = allRules.flatMap(r => decls(r).filter(([p, v]) => p === 'font-family' && !/^(var\(--(sans|mono|classic|cond|font-words|font-figures)\)|inherit)( !important)?$/.test(v)).map(([, v]) => `${where(r)} → ${v}`))
 ok(!fonts.length, 'every font is one of the tokens (Inter Tight, JetBrains Mono, Cinzel for the wordmark)', fonts)
 ok(!TSX.some(f => /fontFamily:\s*['"](?!var\()/.test(read(f))), 'no font family written into the screens')
 // a money figure shown on screen goes through fig()/figs(), a mono/amount class, or a figure cell
@@ -94,6 +94,21 @@ const docs = ['PRODUCT.md', 'DESIGN.md', 'README.md', 'index.html', 'app.html'].
 const tied = [...walk('src'), ...walk('server'), ...walk('tests'), ...walk('.impeccable/surfaces'), ...docs].filter(f => !f.endsWith('guardrails.test.ts') && /\.(tsx?|md|html|tsv|css|json)$/.test(f) && !f.includes('__shots'))
   .flatMap(f => read(f).split('\n').map((l, i) => TIES.test(l) ? `${f}:${i + 1} ${l.trim().slice(0, 80)}` : '').filter(Boolean))
 ok(!tied.length, 'no other firm, client or council named anywhere: Mastor is its own business', tied)
+
+// ---- the kit's glow stays off site screens (SiteTab-style screens: src/screens/Site*.tsx), and lit panels keep the meta text readable
+const siteGlow = walk('src/screens').filter(f => /\/Site[^/]*\.tsx$/.test(f) && /GlowLayer|\blit=/.test(read(f)))
+ok(!siteGlow.length, 'no glow or light leaks on site screens', siteGlow)
+const lum = (hex: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }
+const tok = (n: string) => read('src/styles.css').match(new RegExp(`--${n}:\\s*(#[0-9a-fA-F]{6})`))![1]
+const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('')
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05) }
+const dim: string[] = []
+for (const r of allRules.filter(r => /^\.kit-lit-/.test(r.sel))) {
+  const m = r.body.match(/color-mix\(in srgb, var\(--([a-z-]+)\) (\d+)%/); if (!m) continue
+  const peak = mix(tok(m[1]), tok('panel-2'), +m[2] / 100)   // the leak at full strength over the lighter end of the panel: the worst case under any text
+  const c = contrast(tok('meta'), peak); if (c < 4.5) dim.push(`${r.sel} → ${c.toFixed(2)}:1 (${peak})`)
+}
+ok(!dim.length, 'meta text keeps 4.5:1 on the strongest point of every light leak', dim)
 
 console.log(`\n${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)
