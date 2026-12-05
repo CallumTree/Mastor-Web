@@ -1,5 +1,5 @@
 /** The kit: panels, figure tiles, the progress bar and ring, and the glow layer. Office and meeting screens only; site screens stay flat. */
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 
 export type Lit = 'cyan' | 'violet' | 'teal' | 'copper' | 'gold'
 
@@ -9,11 +9,12 @@ export function Panel({ lit, children, className }: { lit?: Lit; children: React
   return <section className={['kit-panel', lit && `kit-lit-${lit}`, className].filter(Boolean).join(' ')}>{children}</section>
 }
 
-export function FigureTile({ label, value, note, lit }: { label: string; value: string; note?: string; lit?: Lit }) {
+/** `compact`: 14px padding and a ~22px value that shrinks to fit its cell (full pence, never cut); `row`: label and value on one line. */
+export function FigureTile({ label, value, note, lit, compact, row }: { label: string; value: string; note?: string; lit?: Lit; compact?: boolean; row?: boolean }) {
   return (
-    <Panel lit={lit} className="kit-tile">
+    <Panel lit={lit} className={['kit-tile', compact && 'kit-tile-compact', row && 'kit-tile-row'].filter(Boolean).join(' ')}>
       <div className="kit-tile-label">{label}</div>
-      <div className="kit-tile-value mono">{value}</div>
+      <div className="kit-tile-value mono" style={compact ? { '--len': value.length } as CSSProperties : undefined}>{value}</div>
       {note && <div className="kit-tile-note">{note}</div>}
     </Panel>
   )
@@ -31,10 +32,11 @@ export function ProgressBar({ pct, glow, label }: { pct: number; glow?: boolean;
 const R = 88
 const C = 2 * Math.PI * R
 
-export function ProgressRing({ pct, caption, glow = true }: { pct: number; caption: string; glow?: boolean }) {
+/** `centre`: the figure in the middle of the ring ("35%" over "agreed", or "3 of 7" over "lines done"). Flat text: no shadow, no glow behind it. */
+export function ProgressRing({ pct, caption, glow = true, centre }: { pct: number; caption: string; glow?: boolean; centre?: { big: string; small: string } }) {
   const p = clampPct(pct)
   const id = useId()
-  return (
+  const ring = (
     <svg className="kit-ring" width="220" height="220" viewBox="0 0 220 220" role="img" aria-label={`${Math.round(p)}% ${caption}`}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" className="kit-ring-stop-a" /><stop offset="1" className="kit-ring-stop-b" /></linearGradient>
@@ -44,16 +46,24 @@ export function ProgressRing({ pct, caption, glow = true }: { pct: number; capti
         strokeLinecap="round" strokeDasharray={`${(C * p) / 100} ${C}`} transform="rotate(-90 110 110)" />
     </svg>
   )
+  if (!centre) return ring
+  return (
+    <div className="kit-ring-box">
+      {ring}
+      <div className="kit-ring-centre"><span className="kit-ring-big mono" style={{ '--len': centre.big.length } as CSSProperties}>{centre.big}</span><span className="kit-ring-small">{centre.small}</span></div>
+    </div>
+  )
 }
 
 /** The beam and the horizon glow. Its parent must carry the `kit-glow-host` class (relative + isolated), which keeps the glow beneath all content, positioned or not. Panels are opaque, so no text sits on the glow. */
-export function GlowLayer() {
+/** `beam`: the beam alone, centred and short, for a band above a ring (the meeting view): no wash, haze or horizon, so nothing lights text. */
+export function GlowLayer({ beam }: { beam?: boolean } = {}) {
   return (
-    <div className="kit-glow" aria-hidden="true">
-      <div className="kit-glow-wash" />
+    <div className={beam ? 'kit-glow kit-glow-beamonly' : 'kit-glow'} aria-hidden="true">
+      {!beam && <div className="kit-glow-wash" />}
       <div className="kit-glow-beam" />
-      <div className="kit-glow-haze" />
-      <div className="kit-glow-horizon" />
+      {!beam && <div className="kit-glow-haze" />}
+      {!beam && <div className="kit-glow-horizon" />}
     </div>
   )
 }

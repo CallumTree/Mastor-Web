@@ -53,6 +53,14 @@ describe('AlertList hint', () => {
 })
 
 describe('ProgressRing', () => {
+  it('carries its figure in the middle: 35% over agreed, or 3 of 7 over lines done', () => {
+    render(<ProgressRing pct={35} caption="agreed" centre={{ big: '35%', small: 'agreed' }} />)
+    expect(document.querySelector('.kit-ring-big')!.textContent).toBe('35%')
+    expect(document.querySelector('.kit-ring-small')!.textContent).toBe('agreed')
+    cleanup()
+    render(<ProgressRing pct={43} caption="done" centre={{ big: '3 of 7', small: 'lines done' }} />)
+    expect(screen.getByText('3 of 7')).toBeTruthy(); expect(screen.getByText('lines done')).toBeTruthy()
+  })
   it('reads 0% for NaN and clamps at 100%', () => {
     render(<ProgressRing pct={NaN} caption="agreed" />)
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe('0% agreed')

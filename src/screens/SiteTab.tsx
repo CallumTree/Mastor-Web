@@ -32,7 +32,7 @@ export function SiteTab({ job, alerts, onVoice, onPhoto, onDayworks, onJobs, onO
   return (
     <div className="site">
       {/* the job's name opens the job (its meeting view, one tap); Change goes back to the list for another job */}
-      <div className="site-job">
+      <div className="site-job kit-ctl">
         <button type="button" className="site-job-open" onClick={onOpenJob}>
           <span className="site-job-name">{job.name}</span>
           {(job.address || job.client) && <span className="site-job-sub">{job.address || job.client}</span>}
@@ -52,23 +52,23 @@ export function SiteTab({ job, alerts, onVoice, onPhoto, onDayworks, onJobs, onO
       </div>
 
       <div className="site-pair">
-        <label className="site-btn"><IconCamera size={22} /> Photo
+        <label className="site-btn kit-ctl"><IconCamera size={22} /> Photo
           <input type="file" className="sr-only" accept="image/*" capture="environment" aria-label="Photo"
             onChange={e => { const f = e.target.files?.[0]; if (f) onPhoto(f); e.target.value = '' }} /></label>
-        <button type="button" className="site-btn" onClick={onDayworks}><IconClock size={22} /> Dayworks</button>
+        <button type="button" className="site-btn kit-ctl" onClick={onDayworks}><IconClock size={22} /> Dayworks</button>
       </div>
       {error && <div className="flag" style={{ marginTop: 12 }}>{error}</div>}
 
-      {items.length > 0 && <div className="site-alert"><AlertList alerts={items} onOpen={onOpenAlert && (() => onOpenAlert(first!))} /></div>}
+      {items.length > 0 && <div className="site-alert kit-ctl"><AlertList hintLine alerts={items} onOpen={onOpenAlert && (() => onOpenAlert(first!))} /></div>}
 
-      <button type="button" className="site-more" aria-expanded={moreOpen} onClick={() => setMoreOpen(o => !o)}>More</button>
+      <button type="button" className="site-more kit-ctl" aria-expanded={moreOpen} onClick={() => setMoreOpen(o => !o)}>More</button>
       {moreOpen && (
         <div className="site-more-grid">
           {more.map(m => m.file
-            ? <label key={m.label} className="site-btn">{m.label}
+            ? <label key={m.label} className="site-btn kit-ctl">{m.label}
                 <input type="file" className="sr-only" accept={m.file.accept} capture="environment" aria-label={m.label}
                   onChange={e => { const f = e.target.files?.[0]; if (f) m.file!.onFile(f); e.target.value = '' }} /></label>
-            : <button key={m.label} type="button" className="site-btn" onClick={() => { setMoreOpen(false); m.onClick?.() }}>{m.label}</button>)}
+            : <button key={m.label} type="button" className="site-btn kit-ctl" onClick={() => { setMoreOpen(false); m.onClick?.() }}>{m.label}</button>)}
         </div>
       )}
     </div>

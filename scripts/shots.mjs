@@ -41,12 +41,12 @@ const tap = (name, exact = true) => async p => { await p.getByRole('button', { n
 
 // phone 390x844, owner
 await shot('phone-site', PHONE, job('site'))
-await shot('phone-site-alert-info', PHONE, job('site'), async p => { await p.getByRole('button', { name: 'What this means' }).first().click() })
+await shot('phone-site-alert-info', PHONE, job('site'), async p => { await p.getByRole('button', { name: /^What “.+” means$/ }).first().click() })
 await shot('phone-jobs', PHONE, '')
 await shot('phone-plan', PHONE, '', async p => { await p.getByRole('button', { name: 'Plan', exact: true }).click() })
 await shot('phone-meeting', PHONE, job(''))
 await shot('phone-meeting-scrolled', PHONE, job(''), async p => { await p.evaluate(() => window.scrollTo(0, 560)) })
-await shot('phone-meeting-alert-info', PHONE, job(''), async p => { await p.getByRole('button', { name: 'What this means' }).first().click() })
+await shot('phone-meeting-alert-info', PHONE, job(''), async p => { await p.getByRole('button', { name: /^What “.+” means$/ }).first().click() })
 await shot('phone-scope', PHONE, job('scope'))
 await shot('phone-variations', PHONE, job('scope'), async p => { await p.getByRole('button', { name: /^VOs/ }).click() })
 await shot('phone-valuations', PHONE, job('vals'))

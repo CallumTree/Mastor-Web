@@ -291,6 +291,9 @@ export interface WeekAlert { jobId: string; text: string; info: string; hint: st
   /** about the work on site, not money: what an operative sees */
   site?: boolean }
 
+/** A date in running text stays on one line ("11 Nov", "1–7 Oct"): a no-break space between the day and its month. */
+const keepDates = (t: string) => t.replace(/(\d) (?=(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b)/g, '$1\u00a0')
+
 export function WeekLine({ jobs, entries, alerts = [], onOpen, onToggle }: {
   jobs: Job[]; entries: DiaryEntry[]; onOpen: (jobId: string, tab?: string) => void
   /** Mastor's own items (overdue valuations, the valuation week…), office only, shown as "From Mastor" */
@@ -335,7 +338,7 @@ export function WeekLine({ jobs, entries, alerts = [], onOpen, onToggle }: {
           <span className="pl-t">{term}</span>
           <span className="pl-m" id={`wk-m${i}`} aria-hidden="true"><span className="pl-job">{name(a.jobId)}</span>
             {plate && <span className={'plate pl-late plate-' + a.kind}>{a.kind === 'stop' ? stop : <SignMark kind="warn" size={12} />}{fact}</span>}
-            {['From Mastor', ...(plate ? rest : [fact, ...rest])].filter(Boolean).join(' · ')}</span>
+            {keepDates(['From Mastor', ...(plate ? rest : [fact, ...rest])].filter(Boolean).join(' · '))}</span>
         </button>
         {/* the same (i) as every alert: the plain-English why, then the next step */}
         <button type="button" className="kit-alert-i" aria-label={`What “${term}” means`} aria-expanded={isOpen} aria-controls={infoId}

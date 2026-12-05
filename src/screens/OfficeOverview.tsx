@@ -4,24 +4,24 @@ import { WORK_LABEL, type DiaryEntry, type Job, type ScopeItem, type Valuation, 
 import { money } from '../lib/format'
 import { IconChart, IconCog, IconPlus } from '../components/Icons'
 import { SyncBadge } from '../components/SyncBadge'
-import { Plate } from '../components/Sign'
 import { SetupList, type SetupStep } from '../components/Setup'
 import { AlertList, type AlertItem } from '../components/AlertRow'
 import { FigureTile, GlowLayer, Panel, ProgressBar, type Lit } from '../components/Kit'
 import { WeekLine, type WeekAlert } from './Plan'
-import { isOverdue } from './Orders'
 import { portfolio } from '../lib/portfolio'
 import { agreedByMonth } from '../lib/agreedByMonth'
 import { linesDone } from '../lib/siteDone'
+import { ALERT_TAB, jobAlerts } from '../lib/alerts'
 
-const short = (n: number) => (n >= 1000 ? `£${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `£${Math.round(n)}`)
 const monthName = (key: string) => new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1, 1).toLocaleDateString('en-GB', { month: 'short' })
 const monthLong = (key: string) => new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
 /** Money agreed per month, as bars. The picture is one labelled image; the same figures sit beside it as a table for screen readers. */
 function AgreedChart({ data }: { data: { month: string; agreed: number }[] }) {
   const max = Math.max(...data.map(d => d.agreed), 1)
-  const W = 720, H = 220, top = 22, base = H - 28, slot = W / data.length, bw = Math.min(34, slot - 12)
+  const W = 720, H = 236, top = 40, base = H - 28, slot = W / data.length, bw = Math.min(34, slot - 12)
+  // full pence on every label; where two months side by side both have a bar, every other label sits a line higher so they never overlap
+  const lift = (i: number) => i % 2 === 1 && ((data[i - 1]?.agreed ?? 0) > 0 || (data[i + 1]?.agreed ?? 0) > 0)
   return (
     <figure className="kit-off-chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Money agreed per month" preserveAspectRatio="xMidYMid meet">
@@ -32,7 +32,7 @@ function AgreedChart({ data }: { data: { month: string; agreed: number }[] }) {
           return (
             <g key={d.month}>
               {h > 0 && <rect className="kit-chart-bar" x={x} y={base - h} width={bw} height={h} rx="3" />}
-              {h > 0 && <text className="kit-chart-val mono" x={x + bw / 2} y={base - h - 12} textAnchor="middle">{short(d.agreed)}</text>}
+              {h > 0 && <text className="kit-chart-val mono" x={x + bw / 2} y={base - h - 10 - (lift(i) ? 16 : 0)} textAnchor="middle">{money(d.agreed)}</text>}
               <text className="kit-chart-mon" x={x + bw / 2} y={H - 8} textAnchor="middle">{monthName(d.month)}</text>
             </g>
           )
@@ -72,8 +72,19 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
   const chart = useMemo(() => agreedByMonth(jobs, scope, vos, vals, 12, now), [jobs, scope, vos, vals, now])
   const sorted = [...jobs].sort((a, b) => (a.status === b.status ? b.createdAt - a.createdAt : a.status === 'Active' ? -1 : 1))
   const name = (id: string) => jobs.find(j => j.id === id)?.name ?? ''
-  const needs: AlertItem[] = alerts.map((a, i) => ({ a, i })).filter(({ a }) => m || a.site).map(({ a, i }) => ({ id: `w${i}`, job: name(a.jobId), text: a.text.replace(/ — /g, ' · '), info: a.info, hint: a.hint, tone: a.kind ?? 'do' }))   // without money: the site's alerts only
-  const open = (id: string) => { const i = Number(id.slice(1)); const a = alerts[i]; const j = a && jobs.find(x => x.id === a.jobId); if (j) onOpenJob(j, a.tab) }
+  // Needs you: every live job's own alerts (as on its meeting view: No PO, BoQ over PO, VOs unpriced, agreed — invoice it…),
+  // then the week's items those don't already say (the valuation week coming). Without money: the site's alerts only.
+  const order = { stop: 0, warn: 1, do: 2 } as const
+  const own: WeekAlert[] = jobs.filter(j => j.status !== 'Complete').flatMap(j => {
+    const of = <T extends { jobId: string }>(xs: T[]) => xs.filter(x => x.jobId === j.id)
+    return jobAlerts(j, of(scope), of(vos), of(vals), of(orders), now.getTime(), of(diary)).alerts.filter(a => m || a.site)
+      .map(a => ({ jobId: j.id, text: a.text, info: a.info, hint: a.hint, kind: a.kind, tab: ALERT_TAB[a.place], site: a.site }))
+  })
+  const merged = [...own, ...alerts.filter(a => (m || a.site) && !own.some(o => o.jobId === a.jobId && o.text === a.text))]
+    .map((a, i) => ({ a, i })).sort((x, y) => order[x.a.kind ?? 'do'] - order[y.a.kind ?? 'do'] || x.i - y.i).map(x => x.a)
+  const needs: AlertItem[] = merged.map((a, i) => ({ id: `w${i}`, job: name(a.jobId), text: a.text.replace(/ — /g, ' · '), info: a.info, hint: a.hint, tone: a.kind ?? 'do' }))
+  const open = (id: string) => { const a = merged[Number(id.slice(1))]; const j = a && jobs.find(x => x.id === a.jobId); if (j) onOpenJob(j, a.tab) }
+  const needN = (id: string) => merged.filter(a => a.jobId === id).length
   const activeN = p.active
   // one job set for both halves of the share (live jobs), so it can never pass 100%
   const live = p.jobs.filter(x => x.job.status === 'Active')
@@ -109,12 +120,10 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
 
       <div className="kit-off-body">
         {m && sorted.length > 0 && <>
-          <p className="kit-off-hero mono">{money(p.pipeline)} still to claim</p>
+          <p className="kit-off-hero"><span className="mono">{money(p.pipeline)}</span> still to claim</p>
           <p className="kit-off-sub">Across {activeN} live job{activeN === 1 ? '' : 's'}.{p.unpricedVos > 0 && ` ${p.unpricedVos} unpriced VO${p.unpricedVos === 1 ? '' : 's'} not counted until priced.`}</p>
           <div className="kit-off-tiles">{tiles.map(t => <FigureTile key={t.label} {...t} />)}</div>
         </>}
-
-        {m && setup && <SetupList steps={setup} />}
 
         <div className="kit-off-cols">
           <Panel className="kit-off-jobs">
@@ -128,8 +137,6 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
                 const done = linesDone(lines, diary.filter(e => e.jobId === j.id))   // the same count as the meeting view
                 const claimed = f.certified + f.withClient + f.inValuation
                 const pct = m ? (f.revised > 0 ? (claimed / f.revised) * 100 : 0) : (lines.length ? (done / lines.length) * 100 : 0)
-                const late = orders.filter(o => o.jobId === j.id && isOverdue(o)).length
-                const unpriced = vos.filter(v => v.jobId === j.id && v.rate === null && v.status !== 'Rejected').length
                 return (
                   <button key={j.id} className="kit-off-job" onClick={() => onOpenJob(j)}>
                     <span className="kit-off-jname"><b>{j.name}</b><small>{[j.client, j.contractRef || WORK_LABEL[j.workType] || j.workType].filter(Boolean).join(' · ')}</small></span>
@@ -140,10 +147,9 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
                         : (lines.length ? `${done} of ${lines.length} lines done · ${Math.round(pct)}%` : 'no lines yet')}</small>
                     </span>
                     <span className="kit-off-jneeds">
-                      {m && !j.poNumber && <Plate kind="stop">No PO</Plate>}
-                      {late > 0 && <Plate kind="stop">{late} overdue order{late === 1 ? '' : 's'}</Plate>}
-                      {j.kind === 'orders' && <Plate kind="wait">{orders.filter(o => o.jobId === j.id && o.status === 'open').length} open orders</Plate>}
-                      {m && unpriced > 0 && <Plate kind="warn">{unpriced} unpriced VO{unpriced === 1 ? '' : 's'}</Plate>}
+                      {/* what's wrong is in Needs you, each with its (i): the row only says how many */}
+                      {needN(j.id) > 0 && <span className="kit-off-jcount">{needN(j.id)} need{needN(j.id) === 1 ? 's' : ''} you</span>}
+                      {j.kind === 'orders' && <span className="kit-off-jorders">{orders.filter(o => o.jobId === j.id && o.status === 'open').length} open orders</span>}
                       {j.status !== 'Active' && <span className="badge b-quiet">{j.status}</span>}
                     </span>
                   </button>
@@ -159,6 +165,9 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
             {needs.length === 0 && !diary.some(e => e.type === 'todo' || e.type === 'event') && <p className="kit-off-empty">Nothing needs you right now.</p>}
           </Panel>
         </div>
+
+        {/* a new firm's first steps: under the jobs and Needs you, so neither is pushed below the fold */}
+        {m && setup && <SetupList steps={setup} />}
 
         {m && sorted.length > 0 && (
           <Panel className="kit-off-chartp">

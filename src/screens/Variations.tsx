@@ -204,13 +204,15 @@ export function VoSummary({ job, vos, vals }: { job: Job; vos: Variation[]; vals
   const none = live.filter(r => !r.count)
   const shares = shareOut(sum.gross, live.map(r => r.base))
   const gross = (key: string) => shares[live.findIndex(r => r.key === key)] ?? 0
+  // one stage holding every VO says the same total as the Variations tile: show it once, as that stage
+  const held = live.filter(r => r.count), solo = held.length === 1
   return <SumStrip label="Variation summary" caption={[
       'With uplifts, excl. VAT.',
       none.length ? `None ${none.map(r => VO_GROUP_SHORT[r.key].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}.` : '',
       rejected?.count ? `${rejected.count} rejected, not counted.` : ''].filter(Boolean).join(' ')} cells={[
-    { label: 'Variations', whole: true, value: money(sum.gross), nil: !sum.gross, note: [sum.unpriced ? `+ ${sum.unpriced} unpriced` : '', sum.overdue ? `${sum.overdue} overdue` : ''].filter(Boolean).join(' · ') },
-    ...live.filter(r => r.count).map(r => ({ key: r.key, label: VO_GROUP_SHORT[r.key], value: groupValue(gross(r.key), r.count, r.unpriced),
-      note: [`${r.count} VO${r.count === 1 ? '' : 's'}`, r.unsent ? `${r.unsent} not sent` : '', r.unpriced && r.unpriced < r.count ? `+ ${r.unpriced} unpriced` : ''].filter(Boolean).join(' · ') })),
+    ...(solo ? [] : [{ label: 'Variations', whole: true, value: money(sum.gross), nil: !sum.gross, note: [sum.unpriced ? `+ ${sum.unpriced} unpriced` : '', sum.overdue ? `${sum.overdue} overdue` : ''].filter(Boolean).join(' · ') }]),
+    ...held.map(r => ({ key: r.key, label: VO_GROUP_SHORT[r.key], value: groupValue(gross(r.key), r.count, r.unpriced),
+      note: [`${r.count} VO${r.count === 1 ? '' : 's'}`, r.unsent ? `${r.unsent} not sent` : '', r.unpriced && r.unpriced < r.count ? `+ ${r.unpriced} unpriced` : '', solo && sum.overdue ? `${sum.overdue} overdue` : ''].filter(Boolean).join(' · ') })),
   ]} />
 }
 

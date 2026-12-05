@@ -62,10 +62,9 @@ export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alert
       <div className="cover-body">
         {plan && (quietWeek ? <div className="cover-empty">Nothing planned this week. To-dos and key dates added on a job’s line show here.</div> : week)}
         {list && <>
-        {m && setup && <SetupList steps={setup} />}
         {wide && sorted.length > 0 && week}
         {sorted.length > 0 ? (
-          <Panel className="flush clip">
+          <Panel className="flush clip kit-ctl">
           <section className="jobs" aria-label="Jobs">
             <div className="jobs-head" aria-hidden="true"><span>Job</span><span>Client</span><span className="num">{m ? 'Contract' : ''}</span><span>Needs</span><span>Status</span></div>
             {sorted.map(j => {
@@ -98,6 +97,8 @@ export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alert
           </label>
           <button className="linkish tap new-hand" onClick={onByHand}>Set it up by hand</button>
         </div>}
+        {/* a new firm's first steps: after the jobs, so they're never pushed below the fold */}
+        {m && setup && <SetupList steps={setup} />}
         </>}
       </div>
       {onView && onSite && <AppTabs at={view} onSite={onSite} onJobs={() => onView('jobs')} onPlan={() => onView('plan')} />}

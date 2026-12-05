@@ -292,6 +292,14 @@ label.btn { cursor: pointer; }
 .lg-row.nil .lg-n { color: var(--meta); }
 .lg-row.key .lg-name { color: var(--white); }
 .lg-row.key .lg-n { font-size: min(28px, max(16px, calc(100cqi / var(--len, 6)))); }
+/* on a phone the figures are the frame: two-up tiles straight on the page, no rounded panel around rounded tiles */
+@media (max-width: 600px) {
+  .kit-panel.ledger { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .lg-rows { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .lg-row { padding: 12px; }
+  .lg-n.kit-tile-value { font-size: min(22px, max(15px, calc(100cqi / (var(--len, 6) * .62)))); }
+  .lg-row.key .lg-n { font-size: min(28px, max(16px, calc(100cqi / (var(--len, 6) * .62)))); }
+}
 .lg-link { cursor: pointer; }
 .lg-link:hover { background: var(--panel-2); }
 .lg-go { position: absolute; top: 12px; right: 10px; display: grid; color: var(--meta); }
@@ -1282,19 +1290,37 @@ input[type=radio]:focus-visible { outline: 2px solid var(--cyan); outline-offset
 button.kit-alert-main { cursor: pointer; }
 .kit-alert-job { font-size: 12px; color: var(--meta); }
 .kit-alert-text { font-size: 15px; font-weight: 600; }
+.kit-alert-sub { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }   /* the next step on the row itself (site): what's late */
 .kit-alert-stop .kit-alert-text, .kit-alert-warn .kit-alert-text { color: var(--gold); }
-.kit-alert-i { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--edge-btn); background: var(--panel-2); color: var(--ink-2); font: italic 600 15px var(--font-words); cursor: pointer; }
+.kit-alert-i { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--ink-2); font: italic 600 17px var(--font-words); cursor: pointer; }
 .kit-alert-i[aria-expanded="true"] { border-color: var(--cyan); color: var(--cyan-lit); }
 .kit-alert-hint { display: block; margin-top: 8px; color: var(--meta); }
 .kit-alert-info[hidden] { display: none; }
 .kit-alert-info { margin: 10px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--card-in); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 
-/* meeting view: the job's first tab */
-.meeting-head { padding: 8px 0 4px; }
-.meeting-ring { display: grid; place-items: center; padding: 12px 0 18px; }
-.meeting-tiles { display: grid; gap: 10px; margin-bottom: 18px; }
-.meeting-lines { text-align: center; color: var(--meta); margin: 0 0 18px; }
-@media (min-width: 560px) { .meeting-tiles { grid-template-columns: repeat(3, 1fr); } }
+/* meeting view: the job's first tab. Compact, so the first alert sits above the dock at 390 × 844 */
+.meeting-head { padding: 4px 0 4px; }
+.meeting-ring { position: relative; isolation: isolate; display: grid; place-items: center; padding: 8px 0 14px; }
+.kit-ring-band { position: absolute; left: 0; right: 0; top: 0; height: 62px; overflow: hidden; z-index: -1; -webkit-mask-image: linear-gradient(180deg, var(--white) 0 35%, transparent 100%); mask-image: linear-gradient(180deg, var(--white) 0 35%, transparent 100%); }   /* the beam's band: above the ring's figure, clipped, so no light sits behind text */
+.kit-glow-beamonly > .kit-glow-beam { left: 50%; top: -48px; height: 110px; transform: translateX(-50%); box-shadow: 0 0 12px 3px color-mix(in srgb, var(--halo) 60%, transparent), 0 0 40px 14px color-mix(in srgb, var(--leak-violet) 22%, transparent); }
+.kit-ring-box { position: relative; width: 220px; height: 220px; }
+.kit-ring-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none; }
+.kit-ring-big { font-size: min(46px, calc(130px / (var(--len, 3) * .6))); font-weight: 600; line-height: 1.05; color: var(--white); letter-spacing: -.02em; }
+.kit-ring-small { font-size: 13px; color: var(--meta); }
+.meeting-figs { display: grid; gap: 8px; margin-bottom: 14px; }
+.meeting-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.meeting-cap { margin: 0; font-size: 13px; color: var(--meta); }
+.kit-tile-compact { padding: 14px; border-radius: 16px; container-type: inline-size; }
+.kit-tile-compact .kit-tile-value { margin-top: 6px; white-space: nowrap; font-size: min(22px, calc(100cqi / (var(--len, 10) * .62))); line-height: 1.15; }
+.kit-tile-compact .kit-tile-note { margin-top: 4px; }
+.kit-tile-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.kit-tile-row .kit-tile-label { flex: none; }
+.kit-tile-row .kit-tile-value { margin-top: 0; min-width: 0; }
+.meeting-margin { width: 100%; margin-top: 12px; min-height: 44px; align-items: center; text-align: left; color: var(--white); font: inherit; cursor: pointer; }
+.meeting-margin:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+.kit-margin-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kit-margin-l .kit-tile-note { margin-top: 0; }
+.meeting-margin .kit-tile-value.neg { color: var(--red); }
 
 /* site screen: capture first (SiteTab). Flat and high-contrast for sunlight; the talk button and its aura are the one
    light on it (kit classes, so the flat-site checks pass them on blur, radial, shadow and radius only). No motion. */
@@ -1334,27 +1360,32 @@ button.kit-alert-main { cursor: pointer; }
 .kit-off-head { display: flex; align-items: center; gap: 20px; max-width: 1320px; width: 100%; margin: 0 auto; padding: 24px 32px 0; box-sizing: border-box; }
 .kit-off-sync { flex: 1; font-size: 13px; color: var(--meta); }
 .kit-off-actions { display: flex; align-items: center; gap: 12px; }
-.kit-off-actions .new-hand { margin: 0; }
+.kit-off-actions .new-hand { margin: 0; white-space: nowrap; flex: none; }
+.kit-off-actions .btn { width: auto; flex: none; padding-left: 22px; padding-right: 22px; }
 .kit-off-body { width: 100%; max-width: 1320px; margin: 0 auto; padding: 8px 32px 48px; box-sizing: border-box; flex: 1; }
-.kit-off-hero { margin: 28px 0 0; font-size: 40px; font-weight: 600; letter-spacing: -.02em; color: var(--white); }
+.kit-off-hero { margin: 28px 0 0; font-size: 40px; font-weight: 600; letter-spacing: -.02em; color: var(--white); font-family: var(--font-words); }
+.kit-off-hero .mono { font-family: var(--mono); }
 .kit-off-sub { margin: 8px 0 0; font-size: 16px; color: var(--meta); }
 .kit-off-tiles { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .kit-office .setup { margin-top: 24px; }
-.kit-off-cols { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.kit-off-cols { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
 .kit-off-jobs { flex: 999 1 560px; padding: 24px; }
 .kit-off-needs { flex: 1 1 340px; padding: 24px; }
 .kit-off-chartp { margin-top: 16px; padding: 24px; }
 .kit-off-h { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
 .kit-off-count { margin-left: 8px; font-size: 14px; color: var(--gold); }
 .kit-off-empty { margin: 8px 0 0; color: var(--meta); }
-.kit-off-job { width: 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) auto; gap: 20px; align-items: center; padding: 16px 0; background: none; border: 0; border-top: 1px solid var(--edge-soft); text-align: left; color: var(--white); font: inherit; cursor: pointer; }
+.kit-off-job { width: 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) 148px; gap: 20px; align-items: center; padding: 16px 0; background: none; border: 0; border-top: 1px solid var(--edge-soft); text-align: left; color: var(--white); font: inherit; cursor: pointer; }
 .kit-off-job:hover { background: var(--card-in); }
 .kit-off-job:focus-visible { outline: 2px solid var(--white); outline-offset: -2px; }
 .kit-off-jname { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .kit-off-jname b { font-size: 16px; font-weight: 600; }
 .kit-off-jname small, .kit-off-jbar small { font-size: 13px; color: var(--meta); }
 .kit-off-jbar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.kit-off-jneeds { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.kit-off-jneeds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: flex-end; }
+.kit-off-jcount { font-size: 13px; font-weight: 600; color: var(--gold); white-space: nowrap; }   /* gold: these need you (the reasons are in Needs you, each with its (i)) */
+.kit-off-jorders { font-size: 13px; color: var(--meta); white-space: nowrap; }
+.kit-office .kit-glow-horizon, .kit-office .kit-glow-haze { display: none; }   /* no line or haze peeking between the tiles */
 .kit-off-needs .wk { margin-top: 12px; }
 .kit-off-chart { margin: 0; }
 .kit-off-chart svg { width: 100%; height: auto; display: block; }
@@ -1362,3 +1393,6 @@ button.kit-alert-main { cursor: pointer; }
 .kit-chart-bar { fill: var(--cyan-lit); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--cyan) 70%, transparent)); }
 .kit-chart-val { fill: var(--ink-2); font-size: 11px; }
 .kit-chart-mon { fill: var(--meta); font-size: 12px; }
+
+/* Site and Jobs controls: one radius, as the canvas draws them (kit class: exempt from the flat 4px corner rule) */
+.kit-ctl { border-radius: 16px; }

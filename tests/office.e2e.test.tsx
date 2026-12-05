@@ -32,14 +32,14 @@ describe('office overview', () => {
     await seed()
     await db.putDiary(todo())
     render(<App />)
-    await screen.findByRole('button', { name: /Windsor Road/ })
+    await screen.findByRole('button', { name: /^Windsor Road/ })
     expect(within(tile('Total job value')).getByText('£10,000.00')).toBeTruthy()    // portfolio().revised
     expect(within(tile('Agreed this year')).getByText('£1,500.00')).toBeTruthy()    // portfolio().certifiedThisYear
     expect(within(tile('Paid this year')).getByText('£1,000.00')).toBeTruthy()      // portfolio().paidThisYear
     expect(within(tile('Owed to you')).getByText('£700.00')).toBeTruthy()           // portfolio().owed: v1 £1,200 with VAT less £1,000 paid, v2 £500
-    expect(screen.getByText('£8,500.00 still to claim')).toBeTruthy()                // portfolio().pipeline
+    expect(document.querySelector('.kit-off-hero')!.textContent).toBe('£8,500.00 still to claim')                // portfolio().pipeline
     // the job row: a button with a progress bar of what's claimed
-    const bar = within(screen.getByRole('button', { name: /Windsor Road/ })).getByRole('progressbar')
+    const bar = within(screen.getByRole('button', { name: /^Windsor Road/ })).getByRole('progressbar')
     expect(bar.getAttribute('aria-valuenow')).toBe('15')
     expect(screen.getByText('£1,500.00 of £10,000.00 · 15%')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Old Finished Job/ })).toBeTruthy()
@@ -58,7 +58,7 @@ describe('office overview', () => {
     expect(screen.getByRole('button', { name: 'Set it up by hand' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Money across all jobs' })).toBeTruthy()
     // the job opens
-    click(screen.getByRole('button', { name: /Windsor Road/ }))
+    click(screen.getByRole('button', { name: /^Windsor Road/ }))
     await waitFor(() => expect(screen.queryByText('Total job value')).toBeNull())
   })
 
@@ -82,7 +82,7 @@ describe('office overview', () => {
     await seed()
     await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
     render(<App />)
-    await screen.findByRole('button', { name: /Windsor Road/ })
+    await screen.findByRole('button', { name: /^Windsor Road/ })
     expect(document.body.textContent).not.toMatch(/£/)
     expect(screen.queryByRole('img', { name: 'Money across all jobs' })).toBeNull()
     expect(screen.queryByRole('img', { name: 'Money agreed per month' })).toBeNull()
@@ -117,7 +117,7 @@ describe('office overview', () => {
     wide(false)
     await seed()
     render(<App />)
-    await screen.findByRole('button', { name: /Windsor Road/ })
+    await screen.findByRole('button', { name: /^Windsor Road/ })
     expect(screen.queryByText('Total job value')).toBeNull()
     expect(screen.queryByRole('img', { name: 'Money agreed per month' })).toBeNull()
   })
@@ -129,7 +129,7 @@ describe('office overview', () => {
     await db.putScope({ ...line('d1', 20000, 'vd'), jobId: 'jd' })
     await db.putValuation({ id: 'vd', jobId: 'jd', number: 1, status: 'Issued', createdAt: 1, issuedAt: now, review: { sentAt: now, rounds: 1, agreedAt: now } })
     render(<App />)
-    await screen.findByRole('button', { name: /Windsor Road/ })
+    await screen.findByRole('button', { name: /^Windsor Road/ })
     expect(within(tile('Total job value')).getByText('15% agreed or with the client')).toBeTruthy()
   })
 
@@ -140,9 +140,28 @@ describe('office overview', () => {
     await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
     render(<App />)
     expect(await screen.findByText('3 of 3 lines done · 100%')).toBeTruthy()
-    click(screen.getByRole('button', { name: /Windsor Road/ }))
+    click(screen.getByRole('button', { name: /^Windsor Road/ }))
     const head = await screen.findByTestId('meeting-head')
     expect(within(head).getByRole('img', { name: '100% done' })).toBeTruthy()
     expect(head.textContent).toMatch(/3 of 3/)
+  })
+  it('Needs you carries each live job’s own money alerts, each with its (i); an operative gets none of them', async () => {
+    wide(true)
+    await seed()   // VAL II agreed, not yet invoiced
+    await db.putJob(job({ poNumber: '' }))
+    await db.putVariation({ id: 'vo1', jobId: 'ja', number: 1, description: 'Extra post', room: 'Rear', qty: 2, unit: 'NO', rate: null, code: '', reason: '', clientRef: '', status: 'Identified', photoIds: [], dateRaised: 1, valuationId: null })
+    render(<App />)
+    const needs = (await screen.findByRole('heading', { name: /Needs you/ })).closest('section') as HTMLElement
+    for (const t of ['No PO', '1 VO unpriced', 'VAL II agreed · invoice it']) {
+      expect(within(needs).getByText(t)).toBeTruthy()
+      expect(within(needs).getByRole('button', { name: `What “${t}” means` })).toBeTruthy()
+    }
+    expect(within(screen.getByRole('button', { name: /^Windsor Road/ })).getByText(/need(s)? you$/)).toBeTruthy()   // the row says how many, not the jargon
+    cleanup()
+    await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
+    render(<App />)
+    await screen.findByRole('button', { name: /^Windsor Road/ })
+    expect(screen.queryByText('No PO')).toBeNull()
+    expect(screen.queryByText('1 VO unpriced')).toBeNull()
   })
 })

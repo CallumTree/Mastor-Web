@@ -40,7 +40,7 @@ import { offerUndo } from './lib/undo'
 import { voRef } from './lib/format'
 import { allocateInvoiceNo, buildInvoice, invoiceAmounts, invoiceFileName, jobMissingForInvoice, missingForInvoice } from './lib/invoice'
 import { money } from './lib/format'
-import { jobAlerts, type AlertPlace } from './lib/alerts'
+import { ALERT_TAB, jobAlerts } from './lib/alerts'
 import { lastText, siteDaysSince, valRhythm, weekText } from './lib/rhythm'
 import type { WeekAlert } from './screens/Plan'
 import { addDays } from './lib/dates'
@@ -49,8 +49,6 @@ import { addDays } from './lib/dates'
  * Mastor's own deadlines for the week across all jobs: money overdue, a review or VO late with the client,
  * the valuation week — and, a few days ahead, the valuation week coming on any job with work to claim.
  */
-/** Where each kind of alert is dealt with in the job. */
-const ALERT_TAB: Record<AlertPlace, string> = { vals: 'vals', vos: 'scope', scope: 'scope', gap: 'home', setup: 'home', diary: 'diary' }
 
 function weekAlerts(jobs: Job[], scope: ScopeItem[], vos: Variation[], vals: Valuation[], orders: WorkOrder[], diary: DiaryEntry[], siteOnly = false): WeekAlert[] {
   const today = dayKey()

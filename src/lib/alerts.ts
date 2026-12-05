@@ -19,6 +19,8 @@ export type AlertPlace = 'gap' | 'setup' | 'vals' | 'vos' | 'scope' | 'diary'
  * `hint` is the next step with its figures. `deadline` alerts also go on the week across all jobs (office only):
  * money overdue, a review or VO late with the client, the valuation week.
  */
+/** Where each kind of alert is dealt with in the job (its tab). */
+export const ALERT_TAB: Record<AlertPlace, string> = { vals: 'vals', vos: 'scope', scope: 'scope', gap: 'home', setup: 'home', diary: 'diary' }
 export interface JobAlert { kind: AlertKind; text: string; info: string; hint: string; place: AlertPlace; site?: boolean; deadline?: boolean }
 export interface PoGap { withUplifts: number; diff: number; needed: number }
 

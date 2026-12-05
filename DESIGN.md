@@ -231,7 +231,7 @@ Two signals do the work: cyan is the selection (the next step, the one live thin
 | Level | Where | Look | What it shows |
 | :--- | :--- | :--- | :--- |
 | **Site** | a phone, on the job (`SiteTab`) | flat; no glow, no lit panels, no motion; high contrast for sunlight | capture first: the job's name, **Tap to talk** (the one big control, its aura the only light), Photo, Dayworks, then **one** site alert and More |
-| **Meeting** | the job's first tab, any screen (`MeetingHead`) | glow behind a ring and three tiles | a `ProgressRing`, three `FigureTile`s (Job value, Agreed, Still to claim, all to the penny), then **Needs you** with an (i) on each. An operative gets the ring (lines done) and no money |
+| **Meeting** | the job's first tab, any screen (`MeetingHead`) | a short beam in a clipped band above the ring (no wash, haze or horizon; nothing lit behind text) | a `ProgressRing` with its figure in the middle ("35%" over "agreed"; operative "3 of 7" over "lines done", no text-shadow), compact `FigureTile`s (Job value on one line, Agreed and Still to claim two-up, ~22px mono, 14px padding, all to the penny), then **Needs you** with an (i) on each, then Margin so far (the way into costs; money roles). No figures strip and no header progress rail on this tab; the first alert sits above the dock at 390 × 844. An operative gets the ring (lines done, the same count as the office) and no money |
 | **Office** | 1024px and up (`OfficeOverview`) | lit tiles on a glow layer | the hero "still to claim", four lit tiles with the light leak on the right edge, a jobs panel with a progress bar each, a **Needs you** panel with the week, and one chart (money agreed per month) |
 
 Below 1024px the office level does not exist: a phone gets the jobs list, and Site · Jobs · Plan along the foot. Everything else in the app (scope, VOs, valuations, diary, plan, settings, sheets) is the flat ledger described below, which is shared by all three levels.
@@ -493,3 +493,8 @@ Set by the owner on 4 Nov 2026 as zero tolerance, and checked on every test run 
 5. **Figures are mono and tabular.** Every amount, rate, quantity, percentage, code and ref is JetBrains Mono with tabular numerals, inside a sentence, a button or a note too (`src/components/Figs.tsx`: `fig`, `figs`); any digit left in Inter Tight is tabular. Text keeps its contrast at full strength: nothing fades by opacity.
 
 Recorded exceptions, each named in the test: the capture key stays round (the owner's choice, kept on 4 Nov 2026); photo mark-up ink (red, yellow, blue, white, black) is drawn onto the client's photos, not the interface; the sign marks keep their circle and triangle shapes, because the shape carries the meaning; the sheet's dim is the Scrim token.
+
+## Final fix wave (5 Dec 2026)
+- Office **Needs you** is built from every live job's own `jobAlerts()` (filtered `money || site`), merged with the week's items they don't already say; job rows say "N need you" in gold instead of bare plates. The chart labels are full pence, every other label lifted where neighbours both have bars. "Getting set up" sits under the jobs and Needs you (office) and under New job (phone).
+- On phones (≤ 600px) a `SumStrip` has no outer panel: two-up tiles, 12px padding, 20–22px values. A VO summary with one stage shows that stage only (no duplicate Variations tile).
+- Site and Jobs controls share one 16px radius (`.kit-ctl`). The site alert row shows its next step as a second line. The (i) glyph is 17px on a `--line-strong` edge.

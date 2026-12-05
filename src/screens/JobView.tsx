@@ -23,7 +23,6 @@ import { ValuationsTab } from './Valuations'
 import { AskTab } from './Ask'
 import { isCertified, isWithClient, jobWorth, valRef, valTotals } from '../lib/valuation'
 import { Field } from '../components/Ui'
-import { SumStrip } from '../components/Register'
 import { doneMark, doneMarks } from '../lib/siteDone'
 import { reducedMotion } from '../lib/motion'
 import { jobAlerts, type AlertPlace } from '../lib/alerts'
@@ -125,14 +124,6 @@ function Home({ job, vos, scope, vals, go, onSetup, onUpdateJob, notes, onSaveNo
   const [noteEdit, setNoteEdit] = useState<DiaryEntry | null>(null)
   const pinned = notes.filter(n => n.pinned).sort(sortNotes)
   const days = diary.filter(d => d.type === 'day' && d.note.trim())
-  const open = vals.find(v => v.status === 'Open')
-  const openTotals = open ? valTotals(job, open.id, scope, vos) : null
-  const certified = vals.filter(isCertified).reduce((t, v) => t + valTotals(job, v.id, scope, vos).gross, 0)
-  const withClient = vals.filter(isWithClient).reduce((t, v) => t + valTotals(job, v.id, scope, vos).gross, 0)
-  const worth = jobWorth(job, scope, vos)
-  const live = vos.filter(v => v.status !== 'Rejected')
-  const unpriced = live.filter(v => v.rate == null).length
-  const unmeasured = live.filter(v => v.qty == null).length
 
   const { money: seesMoney } = useAccess()
   const [gapOpen, setGapOpen] = useState(false)
@@ -141,19 +132,18 @@ function Home({ job, vos, scope, vals, go, onSetup, onUpdateJob, notes, onSaveNo
   const placeAction = (p: AlertPlace) => (p === 'gap' ? () => setGapOpen(true) : p === 'setup' ? onSetup : () => go(p))
   const shown = alerts.filter(a => seesMoney || a.site)
   // the margin row's note: provisional, its share and costs, or a nudge to add costs (set in the mono by the ledger)
-  const marginNote = !(margin.costs || margin.labourEstimate != null) ? { note: 'Add costs' } : margin.provisional.length ? { warn: 'Provisional' } : { note: `costs so far ${money(margin.costs)}${margin.pct != null ? ` · ${margin.pct}%` : ''}` }
+  const hasCosts = !!(margin.costs || margin.labourEstimate != null)
+  const marginNote: { note?: string; warn?: string } = !hasCosts ? { note: 'Add costs' } : margin.provisional.length ? { warn: 'Provisional' } : { note: `costs so far ${money(margin.costs)}${margin.pct != null ? ` · ${margin.pct}%` : ''}` }
 
   return (
     <div>
-      {seesMoney && <SumStrip label="Job figures" caption="With uplifts, excl. VAT: the same figures as Vals." cells={[
-        { label: 'Contract', value: money(worth.contract), nil: !worth.contract, note: worth.fromScope && worth.contract ? 'the scope at its rates; no contract value yet' : undefined },
-        { label: 'Certified', value: money(certified), nil: !certified, note: withClient ? `agreed · + ${money(withClient)} with client` : certified ? 'agreed by the client' : undefined },
-        { label: 'Variations', value: money(worth.vos), nil: !worth.vos, warn: (unpriced || unmeasured) > 0 ? `+ ${Math.max(unpriced, unmeasured)} not priced` : undefined },
-        { label: 'Margin so far', value: money(margin.margin), nil: !(margin.costs || margin.labourEstimate != null), neg: margin.margin < 0, onClick: onCosts, action: `Margin so far ${money(margin.margin)} — costs and margin`,
-          ...marginNote },
-      ]} />}
       <MeetingHead job={job} scope={scope} vos={vos} vals={vals} money={seesMoney} diary={diary}
         alerts={shown} onOpenAlert={a => placeAction(a.place)()} />
+      {/* the old figures strip is gone (its figures are the meeting tiles, Variations live on Scope and Vals); Margin stays, as the way into costs */}
+      {seesMoney && <button className="kit-panel kit-tile kit-tile-compact kit-tile-row meeting-margin" onClick={onCosts} aria-label={`Margin so far ${hasCosts ? money(margin.margin) : 'not known yet'} — costs and margin`}>
+        <span className="kit-margin-l"><span className="kit-tile-label">Margin so far</span><span className="kit-tile-note">{marginNote.warn ?? marginNote.note}</span></span>
+        <span className={'kit-tile-value mono' + (hasCosts && margin.margin < 0 ? ' neg' : '')}>{hasCosts ? money(margin.margin) : '—'}</span>
+      </button>}
       {seesMoney && poNote && <div className="panel t-small" style={{ padding: '10px 14px', marginTop: 10 }}><span className="label" style={{ marginRight: 6 }}>PO</span>{poNote} · <button className="linkish tap slate" onClick={() => setGapOpen(true)}>review</button></div>}
       {gapOpen && gap && <PoGapSheet job={job} gap={gap} onClose={() => setGapOpen(false)} onSetup={() => { setGapOpen(false); onSetup() }} onSave={j => {
         setGapOpen(false); onUpdateJob(j)
@@ -267,7 +257,7 @@ export function JobView(p: {
   return (
     <TradeCores.Provider value={cores}>
       <main className="page with-rail">
-        {tab !== 'site' && <Hero job={job} compact={tab !== 'home'} rail={jobRail(job, scope, vals, vos, access.money, p.diary)} onBack={onBack} onSetup={onSetup} onClerk={() => setTab('ask')} inClerk={tab === 'ask'} />}
+        {tab !== 'site' && <Hero job={job} compact={tab !== 'home'} rail={tab === 'home' ? null : jobRail(job, scope, vals, vos, access.money, p.diary)} onBack={onBack} onSetup={onSetup} onClerk={() => setTab('ask')} inClerk={tab === 'ask'} />}
         {tab === 'site' && <SiteTab job={job} error={capErr}
           alerts={jobAlerts(job, scope, vos, vals, p.orders, Date.now(), p.diary).alerts} onOpenAlert={a => setTab(a.place === 'gap' || a.place === 'setup' ? 'home' : a.place)}
           onVoice={() => setQuickVoice(true)} onPhoto={f => quickAdd(f, 'photo')} onDayworks={() => p.onDayworks(true)} onJobs={p.onJobs ?? onBack} onOpenJob={() => setTab('home')}

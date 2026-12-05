@@ -38,7 +38,8 @@ describe('the 11 Nov fixes', () => {
     const row = await screen.findByRole('button', { name: /Launch Row/ })
     expect(row.querySelector('.jr-value')!.textContent).toBe(money(worth.contract))
     click(row)
-    await screen.findAllByText(money(worth.contract))
+    // Home (the meeting view) shows the job's value: that contract plus the VO, both with uplifts
+    expect(within(await screen.findByTestId('meeting-head')).getByText('Job value').closest('.kit-tile')!.textContent).toContain(money(worth.total))
 
     // Scope: both houses with uplifts, adding up to Home's contract and variations to the penny
     nav('scope')
