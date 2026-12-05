@@ -265,6 +265,7 @@ label.btn { cursor: pointer; }
 .kit-panel.empty { padding: 32px 16px; }
 .kit-panel.clip { overflow: hidden; }
 .kit-panel.val-card { padding: 12px; }
+.kit-panel.val-week { padding: 12px 14px; }
 .ledger-in { display: grid; gap: 10px; }
 .lg-rows { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
 .lg-head { display: grid; gap: 10px; }

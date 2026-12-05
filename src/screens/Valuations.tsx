@@ -16,6 +16,7 @@ import { TabMenu } from '../components/TabMenu'
 import { invoiceAmounts } from '../lib/invoice'
 import { fig, figs } from '../components/Figs'
 import { tell } from '../components/Problem'
+import { Panel } from '../components/Kit'
 
 /** Where a line is, only when it says something: not "Property" (a whole-house line), not its trade again. */
 const placeOf = (i: { room?: string | null; workstream?: string | null }) => (i.room && !/^(the )?property$/i.test(i.room.trim()) && i.room !== i.workstream ? i.room : '')
@@ -127,7 +128,7 @@ export function ValuationsTab({ job, scope, vos, vals, onRemoveScope, onRemoveVo
       {onDecideSite && <SiteReview diary={diary} scope={scope} valLabel={valRef(open?.number ?? nextNo)} onDecide={onDecideSite} onApproveAll={onApproveSite} note={readNote} />}
 
       {open && current ? (
-        <div className="card" style={{ padding: 12 }}>
+        <Panel className="val-card">
           <div className="row" style={{ marginBottom: 10 }}>
             <span className="ref-roman" style={{ color: 'var(--ink-2)', fontWeight: 500 }}>{valRef(open.number)}</span>
             <span className="badge b-volt">Open</span><span className="grow" />
@@ -146,16 +147,16 @@ export function ValuationsTab({ job, scope, vos, vals, onRemoveScope, onRemoveVo
           {current.lines > 6 && <SendButton job={job} val={open} vals={vals} scope={scope} vos={vos} onIssue={onIssue} onCertificate={onCertificate} onSent={onUndoSend} bare />}
           <Lines val={open} scope={scope} vos={vos} onRemoveScope={onRemoveScope} onRemoveVo={onRemoveVo} />
           <SendButton job={job} val={open} vals={vals} scope={scope} vos={vos} onIssue={onIssue} onCertificate={onCertificate} onSent={onUndoSend} />
-        </div>
+        </Panel>
       ) : fixing ? null : (
-        <div className="card empty">
+        <Panel className="empty">
           <div style={{ fontWeight: 600, color: 'var(--ink)', marginBottom: 6 }}>No open valuation</div>
           Tick completed items in <button className="linkish tap slate" onClick={() => go('scope')}>Scope</button> or priced <button className="linkish tap slate" onClick={() => go('vos')}>VOs</button> to start {valRef(nextNo)}.
-        </div>
+        </Panel>
       )}
 
       {sent.length > 0 && (
-        <div className="card vo-list">
+        <Panel className="vo-list">
           <div className="vo-head"><span>Val</span><span>Sent · status</span><span>Value</span></div>
           {sent.map(v => {
             const t = valTotals(job, v.id, scope, vos)
@@ -200,7 +201,7 @@ export function ValuationsTab({ job, scope, vos, vals, onRemoveScope, onRemoveVo
               </div>
             )
           })}
-        </div>
+        </Panel>
       )}
       {changing && <ChangesSheet val={changing} onClose={() => setChanging(null)} onSave={text => {
         setChanging(null)
@@ -281,7 +282,7 @@ function ValWeek({ rhythm: r, onWait, onUndo }: { rhythm: NonNullable<ReturnType
   const ago = r.last ? Math.floor((Date.now() - r.last.issuedAt!) / 864e5) : 0
   const when = r.state === 'due' ? 'This week' : r.state === 'late' ? `Late · was due ${weekText(r)}` : r.state === 'soon' ? 'Starts in a few days' : r.waited ? 'Moved on a month' : `First week of the month · under ${VAL_MIN_DAYS === 14 ? 'two' : VAL_MIN_DAYS / 7} weeks’ work waits`
   return (
-    <div className={'panel val-week' + (r.state === 'due' || r.state === 'late' ? ' now' : '')} aria-label="Valuation week">
+    <div aria-label="Valuation week"><Panel className={'val-week' + (r.state === 'due' || r.state === 'late' ? ' now' : '')}>
       <div className="val-week-c">
         <div className="label">Last sent</div>
         <div className="val-week-n">{r.last ? <><span><span className="ref-roman">{valRef(r.last.number)}</span> ·</span> <span>{day(r.last.issuedAt!)}</span></> : 'None yet'}</div>
@@ -297,7 +298,7 @@ function ValWeek({ rhythm: r, onWait, onUndo }: { rhythm: NonNullable<ReturnType
         {(r.state === 'due' || r.state === 'late') && <button className="linkish tap t-small" onClick={onWait}>Wait till next month</button>}
         {r.waited && r.state !== 'due' && r.state !== 'late' && <button className="linkish tap t-small" onClick={onUndo}>Undo the wait</button>}
       </div>}
-    </div>
+    </Panel></div>
   )
 }
 
@@ -309,7 +310,7 @@ function Working({ job, val, scope, vos, certified, hot, send, onRemoveScope, on
   const t = valTotals(job, val.id, scope, vos)
   const ref = valRef(val.number)
   return (
-    <div className="card" style={{ padding: 12 }}>
+    <Panel className="val-card">
       <div className="row" style={{ marginBottom: 10 }}>
         <span className="ref-roman" style={{ color: 'var(--ink-2)', fontWeight: 500 }}>{ref}</span>
         <span className="badge b-amber">Changes</span><span className="grow" />
@@ -323,7 +324,7 @@ function Working({ job, val, scope, vos, certified, hot, send, onRemoveScope, on
       <div className="hint" style={{ margin: '10px 2px' }}>Take out what they won’t agree (it goes back to live), fix quantities in Scope or VOs. Ticks go into {ref} until you send it again.</div>
       <Lines val={val} scope={scope} vos={vos} onRemoveScope={onRemoveScope} onRemoveVo={onRemoveVo} />
       {send}
-    </div>
+    </Panel>
   )
 }
 

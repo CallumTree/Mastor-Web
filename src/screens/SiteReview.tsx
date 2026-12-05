@@ -15,6 +15,7 @@ import { Roll } from '../components/Roll'
 import { reducedMotion, wait } from '../lib/motion'
 import { IconCheck } from '../components/Icons'
 import { fig, figs } from '../components/Figs'
+import { Panel } from '../components/Kit'
 
 const KIND: Record<SiteSuggestion['kind'], { badge: string; cls: string }> = {
   complete: { badge: 'Done', cls: 'b-green' },
@@ -97,7 +98,7 @@ export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, not
       {onApproveAll && sure.length > 1 && sure.length < left && <div className="hint">{left - sure.length} from a photo alone: look at {left - sure.length === 1 ? 'it' : 'those'} one by one.</div>}
       {note && waiting > 0 && <div className="hint">{waiting} more capture{waiting === 1 ? '' : 's'} not read yet: {note}</div>}
       {reading > 0 && <div className="hint">{readerLine(reading)}</div>}
-      <div className="site-wrap">{arrived && <span key={arrived.k} className="site-marks" aria-hidden="true" />}<div className="panel flush clip">
+      <div className="site-wrap">{arrived && <span key={arrived.k} className="site-marks" aria-hidden="true" />}<Panel className="flush clip">
         {list.map(({ entry: e, s }, n) => {
           const lines = scope.filter(i => s.lineIds.includes(i.id))
           const gone = s.kind === 'complete' && lines.every(i => i.valuationId)
@@ -130,7 +131,7 @@ export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, not
             </div></div>
           )
         })}
-      </div></div>
+      </Panel></div>
     </div>
   )
 }
