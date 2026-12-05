@@ -102,13 +102,20 @@ const lum = (hex: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex
 const tok = (n: string) => read('src/styles.css').match(new RegExp(`--${n}:\\s*(#[0-9a-fA-F]{6})`))![1]
 const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('')
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05) }
+/* Leaks sit on the right edge, away from the left-aligned label and note. Worst case under text: the left half of the tile, i.e. 50% of the width from the origin.
+   A radial-gradient(W% H% at X% Y%, colour A% 0%, transparent S%) fades linearly to nothing at S% of the ellipse radius, so at 0.5 of the width from the origin
+   (normalised distance 0.5 / (W/100)) the alpha is A * (1 - (0.5 / (W/100)) / (S/100)). --meta is measured over that colour on the lighter panel end. */
 const dim: string[] = []
 for (const r of allRules.filter(r => /^\.kit-lit-/.test(r.sel))) {
-  const m = r.body.match(/color-mix\(in srgb, var\(--([a-z-]+)\) (\d+)%/); if (!m) continue
-  const peak = mix(tok(m[1]), tok('panel-2'), +m[2] / 100)   // the leak at full strength over the lighter end of the panel: the worst case under any text
-  const c = contrast(tok('meta'), peak); if (c < 4.5) dim.push(`${r.sel} → ${c.toFixed(2)}:1 (${peak})`)
+  const m = r.body.match(/radial-gradient\(([\d.]+)% ([\d.]+)% at ([\d.]+)% ([\d.]+)%,\s*color-mix\(in srgb, var\(--([a-z-]+)\) (\d+)%, transparent\) 0%, transparent (\d+)%\)/)
+  if (!m) { dim.push(`${r.sel} → leak gradient not in the expected form`); continue }
+  const [W, X, hue, A, S] = [+m[1], +m[3], m[5], +m[6], +m[7]]
+  if (X < 100) dim.push(`${r.sel} → leak origin at ${X}%, not the right edge`)
+  const alpha = A / 100 * Math.max(0, 1 - (0.5 / (W / 100)) / (S / 100))
+  const c = contrast(tok('meta'), mix(tok(hue), tok('panel-2'), alpha)); if (c < 4.5) dim.push(`${r.sel} → ${c.toFixed(2)}:1 over the left half`)
 }
-ok(!dim.length, 'meta text keeps 4.5:1 on the strongest point of every light leak', dim)
+const tileText = rules.concat(allRules).filter(r => /\.kit-tile/.test(r.sel)).flatMap(r => decls(r).filter(([p, v]) => p === 'text-align' && v !== 'left' && v !== 'start').map(() => where(r)))
+ok(!dim.length && !tileText.length, 'light leaks start on the right edge and leave meta text 4.5:1 in the left half; tile text stays left-aligned', [...dim, ...tileText])
 
 console.log(`\n${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

@@ -1230,10 +1230,10 @@ input[type=radio]:focus-visible { outline: 2px solid var(--cyan); outline-offset
 
 /* kit: shared panels, tiles, bar, ring, glow and alert rows. Office and meeting screens only; light and glow never sit behind text; none on site screens. */
 .kit-panel { position: relative; min-width: 0; padding: 22px; border-radius: 22px; border: 1px solid var(--line-strong); background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 7%, transparent), 0 20px 50px color-mix(in srgb, var(--ground) 90%, transparent); }
-.kit-lit-cyan   { background: radial-gradient(95% 75% at 100% 0%,   color-mix(in srgb, var(--leak-cyan) 18%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
-.kit-lit-violet { background: radial-gradient(95% 75% at 0% 0%,     color-mix(in srgb, var(--leak-violet) 18%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
-.kit-lit-teal   { background: radial-gradient(95% 75% at 100% 100%, color-mix(in srgb, var(--leak-teal) 18%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
-.kit-lit-copper { background: radial-gradient(95% 85% at 100% 100%, color-mix(in srgb, var(--leak-copper) 18%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-cyan   { background: radial-gradient(95% 75% at 100% 0%,   color-mix(in srgb, var(--leak-cyan) 30%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-violet { background: radial-gradient(95% 75% at 100% 0%,   color-mix(in srgb, var(--leak-violet) 32%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-teal   { background: radial-gradient(95% 75% at 100% 100%, color-mix(in srgb, var(--leak-teal) 25%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
+.kit-lit-copper { background: radial-gradient(95% 85% at 100% 100%, color-mix(in srgb, var(--leak-copper) 32%, transparent) 0%, transparent 60%), linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%); }
 .kit-lit-gold   { background: radial-gradient(80% 50% at 100% 0%,   color-mix(in srgb, var(--gold) 16%, transparent) 0%, transparent 70%), var(--panel); border-color: color-mix(in srgb, var(--gold) 30%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 6%, transparent), 0 0 40px color-mix(in srgb, var(--gold) 6%, transparent); }
 
 .kit-tile-label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--meta); }
@@ -1252,8 +1252,8 @@ input[type=radio]:focus-visible { outline: 2px solid var(--cyan); outline-offset
 .kit-glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
 .kit-glow > div { position: absolute; left: 62%; }
 .kit-glow-wash { inset: 0; left: 0 !important; background: radial-gradient(70% 40% at 50% -5%, color-mix(in srgb, var(--cyan) 14%, transparent) 0%, color-mix(in srgb, var(--leak-violet) 6%, transparent) 40%, transparent 70%); }
-.kit-glow-beam { top: -60px; width: 2px; height: 380px; background: linear-gradient(180deg, transparent 0%, var(--beam) 40%, var(--cyan-lit) 75%, transparent 100%); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--halo) 70%, transparent), 0 0 70px 26px color-mix(in srgb, var(--leak-violet) 18%, transparent); }
-.kit-glow-haze { top: 250px; width: min(1100px, 100%); height: 260px; transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--halo) 30%, transparent) 0%, color-mix(in srgb, var(--leak-violet) 18%, transparent) 40%, transparent 72%); filter: blur(14px); }
+.kit-glow-beam { top: -60px; width: 2px; height: 380px; background: linear-gradient(180deg, transparent 0%, var(--beam) 40%, var(--cyan-lit) 75%, transparent 100%); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--halo) 70%, transparent), 0 0 70px 26px color-mix(in srgb, var(--leak-violet) 28%, transparent); }
+.kit-glow-haze { top: 250px; width: min(1100px, 100%); height: 260px; transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--halo) 30%, transparent) 0%, color-mix(in srgb, var(--leak-violet) 14%, transparent) 40%, transparent 72%); filter: blur(14px); }
 .kit-glow-horizon { top: 318px; width: min(760px, 100%); height: 2px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--halo) 50%, transparent); box-shadow: 0 0 16px 3px color-mix(in srgb, var(--cyan-lit) 55%, transparent); }
 @media (prefers-reduced-motion: reduce) { .kit-glow-haze { filter: none; } }
 
