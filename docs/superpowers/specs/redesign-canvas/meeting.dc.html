@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One job at a glance</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05070C}
+a{color:#38BDF8}a:hover{color:#7DD3FC}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:radial-gradient(120% 60% at 50% 0%,#10233A 0%,#070A12 55%,#05070C 100%);color:#F8FAFC;font-family:'Inter Tight',system-ui,sans-serif;display:flex;flex-direction:column;padding:20px 20px 0">
+
+<div style="display:flex;align-items:center;gap:8px;height:44px">
+<a href="Main.dc.html" style="color:#94A3B8;text-decoration:none;font-size:15px;display:flex;align-items:center;gap:6px;min-height:44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Jobs</a>
+</div>
+
+<div style="margin-top:8px">
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#94A3B8;letter-spacing:.08em">CAP00290 · PEMBS COUNTY COUNCIL</div>
+<h1 style="margin:6px 0 0;font-size:30px;font-weight:700;letter-spacing:-.01em">32 College Park</h1>
+<div style="font-size:14px;color:#94A3B8;margin-top:2px">Neyland</div>
+</div>
+
+<div style="margin-top:22px;display:flex;justify-content:center;position:relative;height:220px">
+<div aria-hidden="true" style="position:absolute;left:50%;top:-40px;width:2px;height:110px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,255,255,0),#F0F9FF 60%,rgba(125,211,252,0));box-shadow:0 0 16px 4px rgba(186,230,253,.6),0 0 50px 18px rgba(99,102,241,.25)"></div>
+<div aria-hidden="true" style="position:absolute;left:50%;top:50%;width:300px;height:300px;transform:translate(-50%,-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(56,189,248,.22) 0%,rgba(99,102,241,.10) 45%,rgba(5,7,12,0) 70%)"></div>
+<svg width="220" height="220" viewBox="0 0 220 220" style="position:relative" role="img" aria-label="35 per cent of the job agreed">
+<circle cx="110" cy="110" r="88" fill="none" stroke="#172033" stroke-width="14"></circle>
+<defs><linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0F2FE"></stop><stop offset="1" stop-color="#6366F1"></stop></linearGradient></defs>
+<circle cx="110" cy="110" r="88" fill="none" stroke="url(#ringg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="194 553" transform="rotate(-90 110 110)" style="filter:drop-shadow(0 0 8px rgba(125,211,252,.85))"></circle>
+</svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 0 24px rgba(125,211,252,.45)">
+<span style="font-family:'JetBrains Mono',monospace;font-size:46px;font-weight:600">35%</span>
+<span style="font-size:13px;color:#94A3B8">agreed</span>
+</div>
+</div>
+
+<div style="margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #232B3B;border-radius:18px;background:rgba(13,17,26,.85);overflow:hidden">
+<div style="padding:14px 12px;border-right:1px solid #232B3B">
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8">Job value</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:15px;margin-top:6px">£40,160</div>
+</div>
+<div style="padding:14px 12px;border-right:1px solid #232B3B">
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8">Agreed</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:15px;margin-top:6px;color:#38BDF8">£14,113</div>
+</div>
+<div style="padding:14px 12px">
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8">To claim</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:15px;margin-top:6px">£26,047</div>
+</div>
+</div>
+
+<div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+<div style="padding:10px 10px 10px 16px;border-radius:16px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35)">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:8px;height:8px;border-radius:2px;background:#F59E0B;flex:none"></span>
+<span style="flex:1;font-size:15px;font-weight:600">BoQ over PO · £3,555</span>
+<button onClick="{{ toggle }}" aria-label="What this means" style="width:44px;height:44px;border-radius:50%;border:1px solid rgba(245,158,11,.45);background:transparent;color:#F8FAFC;font:600 15px 'Inter Tight',sans-serif;font-style:italic;cursor:pointer;flex:none">i</button>
+</div>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<p style="margin:8px 6px 6px 20px;font-size:14px;line-height:1.5;color:#CBD5E1">The priced work list (BoQ) comes to £43,715 with uplifts, but the council's order (PO) is £40,160. Ask them to raise the order, or accept the gap.</p>
+</sc-if>
+</div>
+<div style="padding:14px 16px;border-radius:16px;background:rgba(13,17,26,.85);border:1px solid #232B3B;display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:15px">Paid to date</span>
+<span style="font-family:'JetBrains Mono',monospace;font-size:15px">In full</span>
+</div>
+</div>
+
+<nav style="margin:auto -20px 0;height:76px;border-top:1px solid #161C28;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:#05070C">
+<a href="Main.dc.html" style="color:#64748B;text-decoration:none;text-align:center;padding:16px 0">Site</a>
+<a href="#" style="color:#F8FAFC;text-decoration:none;text-align:center;padding:16px 0">Jobs</a>
+<a href="#" style="color:#64748B;text-decoration:none;text-align:center;padding:16px 0">Plan</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { open: false }; }
+renderVals() { return { open: this.state.open, toggle: () => this.setState({ open: !this.state.open }) }; }
+}
+</script>
+</body>
+</html>
