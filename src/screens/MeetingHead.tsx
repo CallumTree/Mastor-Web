@@ -4,7 +4,7 @@ import { FigureTile, GlowLayer, ProgressRing } from '../components/Kit'
 import { money as gbp } from '../lib/format'
 import type { JobAlert } from '../lib/alerts'
 import { doneMarks } from '../lib/siteDone'
-import { isCertified, isWithClient, jobWorth, valTotals } from '../lib/valuation'
+import { portfolio } from '../lib/portfolio'
 import type { DiaryEntry, Job, ScopeItem, Valuation, Variation } from '../lib/types'
 
 const alertId = (a: JobAlert, i: number) => `${a.place}-${i}`
@@ -13,16 +13,14 @@ export function MeetingHead({ job, scope, vos, vals, money, alerts, onOpenAlert,
   job: Job; scope: ScopeItem[]; vos: Variation[]; vals: Valuation[]; money: boolean
   alerts: JobAlert[]; onOpenAlert: (a: JobAlert) => void; diary?: DiaryEntry[]
 }) {
-  const worth = jobWorth(job, scope, vos).total
-  const sum = (vs: Valuation[]) => vs.reduce((t, v) => t + valTotals(job, v.id, scope, vos).gross, 0)
-  const agreed = sum(vals.filter(isCertified))      // agreed by the client (invoiced and pre-review ones count: isCertified)
-  const withClient = sum(vals.filter(isWithClient))
-  const toClaim = Math.max(0, worth - agreed - withClient)
+  // the same figures as the Dashboard (portfolio), so the two screens always agree
+  const f = portfolio([job], scope, vos, vals).jobs[0]
+  const worth = f.revised, agreed = f.certified, withClient = f.withClient, toClaim = f.remaining
   const marks = doneMarks(diary)
   const doneLines = scope.filter(i => i.valuationId || marks.has(i.id)).length
   const pct = money ? (worth > 0 ? (agreed / worth) * 100 : 0) : (scope.length ? (doneLines / scope.length) * 100 : 0)
   const fig = (n: number) => (worth > 0 ? gbp(n) : '—')
-  const items: AlertItem[] = alerts.map((a, i) => ({ id: alertId(a, i), text: a.text, info: a.info, tone: a.kind }))
+  const items: AlertItem[] = alerts.map((a, i) => ({ id: alertId(a, i), text: a.text, info: a.info, hint: a.hint, tone: a.kind }))
   return (
     <div data-testid="meeting-head" className="kit-glow-host meeting-head">
       <GlowLayer />

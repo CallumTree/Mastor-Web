@@ -1,7 +1,7 @@
 /** "Needs you" rows: one line each, with an (i) that opens the plain-English why. One open at a time. */
 import { useState } from 'react'
 
-export interface AlertItem { id: string; job?: string; text: string; info: string; tone: 'stop' | 'warn' | 'do' }
+export interface AlertItem { id: string; job?: string; text: string; info: string; hint?: string; tone: 'stop' | 'warn' | 'do' }
 
 export function AlertList({ alerts, onOpen }: { alerts: AlertItem[]; onOpen?: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -24,7 +24,7 @@ export function AlertList({ alerts, onOpen }: { alerts: AlertItem[]; onOpen?: (i
               <button type="button" className="kit-alert-i" aria-label="What this means" aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? null : a.id)}>i</button>
             </div>
-            {isOpen && <p className="kit-alert-info">{a.info}</p>}
+            {isOpen && <p className="kit-alert-info">{a.info}{a.hint && <span className="kit-alert-hint">Next: {a.hint}</span>}</p>}
           </div>
         )
       })}

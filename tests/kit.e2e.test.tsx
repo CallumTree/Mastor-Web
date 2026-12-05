@@ -38,6 +38,16 @@ describe('AlertList', () => {
   })
 })
 
+describe('AlertList hint', () => {
+  it('shows the next step only while the (i) is open', () => {
+    render(<AlertList alerts={[{ id: 'h', text: 'Orders late', info: 'Late info', hint: 'ORD-7 12 High St', tone: 'stop' }]} />)
+    expect(screen.queryByText(/ORD-7/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'What this means' }))
+    expect(screen.getByText('Late info')).toBeTruthy()
+    expect(screen.getByText(/Next: ORD-7 12 High St/)).toBeTruthy()
+  })
+})
+
 describe('ProgressRing', () => {
   it('reads 0% for NaN and clamps at 100%', () => {
     render(<ProgressRing pct={NaN} caption="agreed" />)

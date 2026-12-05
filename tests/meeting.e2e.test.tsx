@@ -3,6 +3,8 @@ import { describe, it, expect, afterAll, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import App from '../src/App'
 import { db, meta, wipeLocal } from '../src/lib/db'
+import { portfolio } from '../src/lib/portfolio'
+import { money } from '../src/lib/format'
 import type { Job } from '../src/lib/types'
 
 vi.mock('../src/lib/sync', async orig => ({ ...(await orig<typeof import('../src/lib/sync')>()), currentCompany: () => 'c1', settle: async () => {} }))
@@ -26,6 +28,33 @@ describe('meeting view', () => {
     expect(within(head).getByText('£14,113.09')).toBeTruthy()
     expect(within(head).getByText('£26,046.59')).toBeTruthy()
     expect(screen.getAllByRole('button').some(b => b.closest('nav') && b.textContent === 'Job')).toBe(true)
+    cleanup(); await wipeLocal()
+  })
+
+  it('still to claim matches the dashboard when an open valuation holds ticked lines', async () => {
+    const j = job({ id: 'm4', name: 'Open Close', contractValue: 1000 })
+    const scope = [line('e', 'm4', 100, 'v4a', 1), line('f', 'm4', 250, 'v4b', 2), line('g', 'm4', 650, null, 3)]
+    const vals = [{ id: 'v4a', jobId: 'm4', number: 1, status: 'Issued', createdAt: 1, issuedAt: 2 }, { id: 'v4b', jobId: 'm4', number: 2, status: 'Open', createdAt: 3, issuedAt: null }] as never[]
+    await db.putJob(j); for (const s of scope) await db.putScope(s); for (const v of vals) await db.putValuation(v)
+    const want = portfolio([j], scope, [], vals).jobs[0].remaining
+    expect(want).toBe(650)   // 1000 - 100 agreed - 250 in the open valuation
+    render(<App />)
+    click(await screen.findByRole('button', { name: /Open Close/ }))
+    await screen.findByRole('img', { name: '10% agreed' })
+    expect(within(screen.getByTestId('meeting-head')).getByText(money(want))).toBeTruthy()
+    cleanup(); await wipeLocal()
+  })
+
+  it('a late works order alert opens to show which order', async () => {
+    await db.putJob(job({ id: 'm5', name: 'Late Close', kind: 'orders' } as never))
+    await db.put('orders', { id: 'o1', jobId: 'm5', ref: 'ORD-4471', address: '9 Mill Lane', priority: 'Urgent', raisedAt: 1, dueAt: 2, status: 'open', completedAt: null, note: '', beforeIds: [], afterIds: [], signedBy: '', createdAt: 1 } as never)
+    render(<App />)
+    click(await screen.findByRole('button', { name: /Late Close/ }))
+    const head = await screen.findByTestId('meeting-head')
+    expect(within(head).queryByText(/ORD-4471/)).toBeNull()
+    const row = (await within(head).findByText(/order.*overdue/i)).closest('.kit-alert') as HTMLElement
+    click(within(row).getByRole('button', { name: 'What this means' }))
+    expect(within(head).getByText(/ORD-4471 9 Mill Lane/)).toBeTruthy()
     cleanup(); await wipeLocal()
   })
 

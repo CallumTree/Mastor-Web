@@ -1267,6 +1267,7 @@ button.kit-alert-main { cursor: pointer; }
 .kit-alert-stop .kit-alert-text, .kit-alert-warn .kit-alert-text { color: var(--gold); }
 .kit-alert-i { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--edge-btn); background: var(--panel-2); color: var(--ink-2); font: italic 600 15px var(--font-words); cursor: pointer; }
 .kit-alert-i[aria-expanded="true"] { border-color: var(--cyan); color: var(--cyan-lit); }
+.kit-alert-hint { display: block; margin-top: 8px; color: var(--meta); }
 .kit-alert-info { margin: 10px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--card-in); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 
 /* meeting view: the job's first tab */
