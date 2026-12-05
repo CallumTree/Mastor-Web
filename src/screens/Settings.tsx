@@ -3,6 +3,7 @@ import { Plate } from '../components/Sign'
 import { useAccess } from '../lib/access'
 import { blankSettings, type CompanySettings } from '../lib/types'
 import { Field, Sheet } from '../components/Ui'
+import { Panel } from '../components/Kit'
 import { formatInvoiceNo, missingForInvoice } from '../lib/invoice'
 import { SignOutButton } from '../components/SyncBadge'
 import { checkAi, type AiCheck } from '../lib/aiCheck'
@@ -66,7 +67,7 @@ export function SettingsSheet({ settings, onSave, onClose, onBackup, onRestore, 
             </Field>
           </div>
         </details>
-        <div className="panel t-small" style={{ padding: '10px 14px' }}>Your next invoice will be <b className="mono slate">{formatInvoiceNo(preview, nextN)}</b></div>
+        <Panel className="t-small snug">Your next invoice will be <b className="mono slate">{formatInvoiceNo(preview, nextN)}</b></Panel>
         {missing.length > 0 && <div className="flag">Needed before invoicing: {missing.join(', ')}</div>}
         <button className="btn btn-primary" disabled={!s.name.trim()} onClick={() => onSave({ ...s, nextInvoiceNumber: nextN, updatedAt: Date.now() })}>Save</button>
 
@@ -155,12 +156,12 @@ export function CreateInvoiceSheet({ number, net, vat, total, rate, missing, job
           </>
         ) : (
           <>
-            <div className="panel" style={{ padding: 14 }}>
+            <Panel className="pad">
               <div className="row"><span className="grow muted">Invoice number</span><b className="mono" style={{ color: 'var(--ink-2)', fontSize: 18 }}>{number}</b></div>
               <div className="row" style={{ marginTop: 8 }}><span className="grow muted">Net</span><span className="mono">{net}</span></div>
               <div className="row"><span className="grow muted">VAT @ {rate}%</span><span className="mono">{vat}</span></div>
               <div className="row" style={{ borderTop: '1px solid var(--line)', marginTop: 6, paddingTop: 6 }}><b className="grow">Total</b><b className="mono">{total}</b></div>
-            </div>
+            </Panel>
             <Field label="Invoice date (tax point)"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
             <div className="hint">Once created, this number is used and can't be reissued. Payment terms run from this date.</div>
             <button className="btn btn-primary" disabled={!date} onClick={() => { const [y, m, dd] = date.split('-').map(Number); onCreate(new Date(y, m - 1, dd, 12).getTime()) }}>Create invoice {number}</button>

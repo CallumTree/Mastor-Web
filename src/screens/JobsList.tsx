@@ -13,6 +13,7 @@ import { AppTabs } from '../components/AppTabs'
 import { useWide } from '../lib/useWide'
 import { weekLine } from '../lib/plan'
 import { dayKey } from '../lib/dates'
+import { Panel } from '../components/Kit'
 
 /**
  * Jobs — the site board. Black head with the wordmark; every job a row with what it needs shown as
@@ -64,6 +65,7 @@ export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alert
         {m && setup && <SetupList steps={setup} />}
         {wide && sorted.length > 0 && week}
         {sorted.length > 0 ? (
+          <Panel className="flush clip">
           <section className="jobs" aria-label="Jobs">
             <div className="jobs-head" aria-hidden="true"><span>Job</span><span>Client</span><span className="num">{m ? 'Contract' : ''}</span><span>Needs</span><span>Status</span></div>
             {sorted.map(j => {
@@ -84,6 +86,7 @@ export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alert
               )
             })}
           </section>
+          </Panel>
         ) : (
           <div className="cover-empty">{m ? 'No jobs yet. Add your first job to get started.' : 'No jobs yet. The office adds them; they’ll be here when they do.'}</div>
         )}
