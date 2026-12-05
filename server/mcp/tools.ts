@@ -72,7 +72,7 @@ export function mastorServer(ctx: Ctx) {
         return {
           ...jobRef(j),
           ...(f ? { figures: { contract: money(f.target), variations: money(f.variations), certifiedAgreed: money(f.certified), withClientNotAgreed: money(f.withClient), inOpenValuation: money(f.inValuation), stillToClaim: money(f.remaining) } } : {}),
-          actionNeeded: alerts.filter(a => ctx.money || a.site).map(a => `${a.kind === 'stop' ? 'URGENT' : a.kind === 'do' ? 'NEXT' : 'TO DO'}: ${a.text} — ${a.hint}`),
+          actionNeeded: alerts.filter(a => ctx.money || a.site).map(a => `${a.kind === 'stop' ? 'URGENT' : a.kind === 'do' ? 'NEXT' : 'TO DO'}: ${a.text} — ${a.info} (${a.hint})`),
         }
       }),
     })
@@ -106,7 +106,7 @@ export function mastorServer(ctx: Ctx) {
         valuationWeek: rhythm ? rhythmFacts(rhythm) : 'job complete: no monthly valuation',
       } : {}),
       properties: job.properties ? Object.entries(job.properties).map(([no, addr]) => `No. ${no}: ${addr}`) : undefined,
-      actionNeeded: alerts.filter(a => ctx.money || a.site).map(a => ({ level: a.kind === 'stop' ? 'urgent' : a.kind === 'do' ? 'next step' : 'to do', what: a.text, detail: a.hint })),
+      actionNeeded: alerts.filter(a => ctx.money || a.site).map(a => ({ level: a.kind === 'stop' ? 'urgent' : a.kind === 'do' ? 'next step' : 'to do', what: a.text, meaning: a.info, detail: a.hint })),
       counts: { scopeLines: d.scope.length, variations: d.vos.length, valuations: d.vals.length, diaryDays: new Set(d.diary.filter(e => e.type !== 'note' && !isPlan(e)).map(e => e.date)).size, siteCaptures: d.diary.filter(e => e.mediaId).length, workOrders: d.orders.length },
       notesAndDecisions: notes.map(n => ({ date: n.date, category: n.category ?? 'Site', pinned: !!n.pinned, text: n.note })),
       plan: (() => {   // the job's line: to-dos and key dates (office-only items hidden from operatives)

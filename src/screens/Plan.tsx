@@ -285,7 +285,8 @@ function PlanSheet({ job, item, entries, properties, trades, onSave, onDelete, o
 /** Every job's week on the jobs screen: late and today first, then the days ahead. Tapping an item opens its job's line. */
 /** Mastor's own deadline on the week: red plate (stop), yellow (warn) or none; dated ones sit on their day, the rest at today. */
 /** `tab`: where in the job it's about (an overdue valuation opens Vals, a late VO opens Scope); else the job's line. */
-export interface WeekAlert { jobId: string; text: string; hint: string; kind?: 'stop' | 'warn' | 'do'; date?: string; tab?: string }
+/** `text` the short term, `info` the plain-English sentence behind its (i), `hint` the next step */
+export interface WeekAlert { jobId: string; text: string; info: string; hint: string; kind?: 'stop' | 'warn' | 'do'; date?: string; tab?: string }
 
 export function WeekLine({ jobs, entries, alerts = [], onOpen, onToggle }: {
   jobs: Job[]; entries: DiaryEntry[]; onOpen: (jobId: string, tab?: string) => void

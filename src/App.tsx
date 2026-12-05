@@ -38,7 +38,7 @@ import { voRef } from './lib/format'
 import { allocateInvoiceNo, buildInvoice, invoiceAmounts, invoiceFileName, jobMissingForInvoice, missingForInvoice } from './lib/invoice'
 import { money } from './lib/format'
 import { jobAlerts, type AlertPlace } from './lib/alerts'
-import { lastText, siteDaysSince, valRhythm } from './lib/rhythm'
+import { lastText, siteDaysSince, valRhythm, weekText } from './lib/rhythm'
 import type { WeekAlert } from './screens/Plan'
 import { addDays } from './lib/dates'
 
@@ -55,11 +55,12 @@ function weekAlerts(jobs: Job[], scope: ScopeItem[], vos: Variation[], vals: Val
     const of = <T extends { jobId: string }>(xs: T[]) => xs.filter(x => x.jobId === j.id)
     const jv = of(vals), jd = of(diary)
     const own: WeekAlert[] = jobAlerts(j, of(scope), of(vos), jv, of(orders), Date.now(), jd).alerts.filter(a => a.deadline)
-      .map(a => ({ jobId: j.id, text: a.text, hint: a.hint, kind: a.kind, tab: ALERT_TAB[a.place] }))
+      .map(a => ({ jobId: j.id, text: a.text, info: a.info, hint: a.hint, kind: a.kind, tab: ALERT_TAB[a.place] }))
     const r = valRhythm(j, jv, { diary: jd, today })
     const work = r && (of(scope).some(i => jv.some(v => v.status === 'Open' && v.id === i.valuationId)) || of(vos).some(x => jv.some(v => v.status === 'Open' && v.id === x.valuationId)) || siteDaysSince(r, jd, j.id) > 0)
     const coming = r && work && r.from > today && r.from <= addDays(today, 7)
-      ? [{ jobId: j.id, date: r.from, text: `${valRef(r.next)} · valuation week`, hint: lastText(r), tab: 'vals' }] : []
+      ? [{ jobId: j.id, date: r.from, text: `${valRef(r.next)} · valuation week`, hint: lastText(r), tab: 'vals',
+        info: `The monthly claim (${valRef(r.next)}) goes in ${weekText(r)}. Tick in the work done so it's ready to send.` }] : []
     return [...own, ...coming]
   })
 }

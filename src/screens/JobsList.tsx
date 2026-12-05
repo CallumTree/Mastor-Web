@@ -6,7 +6,7 @@ import { money } from '../lib/format'
 import { IconChart, IconCog, IconPlus } from '../components/Icons'
 import { SyncBadge } from '../components/SyncBadge'
 import { Plate } from '../components/Sign'
-import { WeekLine } from './Plan'
+import { WeekLine, type WeekAlert } from './Plan'
 import { useAccess } from '../lib/access'
 import { SetupList, type SetupStep } from '../components/Setup'
 
@@ -18,7 +18,7 @@ import { SetupList, type SetupStep } from '../components/Setup'
 export function JobsList({ jobs, scope = [], vos, orders = [], diary = [], alerts = [], setup, onOpen, onOpenLine, onToggle, onNew, onByHand, onDashboard, onSettings }: {
   jobs: Job[]; scope?: ScopeItem[]; vos: Variation[]; orders?: WorkOrder[]; diary?: DiaryEntry[]; onOpen: (j: Job) => void
   /** Mastor's own urgent items per job, for the week (office only) */
-  alerts?: { jobId: string; text: string; hint: string }[]
+  alerts?: WeekAlert[]
   /** tick a to-do off from the week */
   onToggle?: (e: DiaryEntry) => void
   /** open a job on its line of days (from the week across all jobs) */

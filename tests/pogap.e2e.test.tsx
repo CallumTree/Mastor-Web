@@ -22,11 +22,11 @@ describe('BoQ vs PO difference', () => {
     click(screen.getAllByRole('button', { name: 'Add line' }).at(-1)!)
     await waitFor(() => expect(document.querySelector('.sheet')).toBeNull())
     nav('home')
-    click(await screen.findByText(/doesn't reconcile with the po/i))
+    click(await screen.findByText(/^BoQ over PO$/))
     type(/why \(for the record\)/i, 'Added after PO — Dylan aware')
     click(screen.getByRole('button', { name: /accept £136\.65 difference/i }))
     await screen.findByText(/accepted .* — Added after PO — Dylan aware/i)
-    await waitFor(() => expect(screen.queryByText(/doesn't reconcile/i)).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^BoQ over PO$/)).toBeNull())
     await waitFor(async () => expect((await db.diary((await db.jobs())[0].id)).some(d => d.type === 'note' && /PO difference of £136\.65 accepted \(BoQ over PO\): Added after PO — Dylan aware/.test(d.note))).toBe(true))   // on record in the notes
 
     // a note from ⊕ is written on today's diary day; filed as Client it becomes a note of its own, and pinned it shows on Home
@@ -55,7 +55,7 @@ describe('BoQ vs PO difference', () => {
     click(screen.getByRole('button', { name: /job setup/i }))
     type('Uplift 2 (%)', '6')
     click(screen.getByRole('button', { name: 'Save' }))
-    await screen.findByText(/po difference has changed since you accepted it/i)
+    await screen.findByText(/^PO gap changed$/)
   })
 })
 import { expect } from 'vitest'
