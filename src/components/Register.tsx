@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { IconChevron } from './Icons'
 import { Roll } from './Roll'
 import { figs } from './Figs'
+import { Panel } from './Kit'
 
 export function TabHead({ label, meta, menu }: { label: string; title?: string; meta?: ReactNode; menu?: ReactNode }) {
   return (
@@ -50,37 +51,38 @@ function SplitBar({ parts }: { parts: SumCell[] }) {
   )
 }
 
-/** The money, read like a statement: a ruled ledger, each label (and its note) on the left and its figure on the
- *  right, in one column, so amounts line up and compare at a glance. A reading, not a window: no box, no fill and
- *  no corner marks. Only a row that opens something looks like it does (a chevron). A `whole` row can carry a split
- *  bar of where it stands, its parts keyed by swatch to the rows below; progress itself is charted once, on the
- *  job's line in the header. */
+/** The money as kit figure tiles in one flat panel: each label (and its note) over its figure, so amounts line up and
+ *  compare at a glance. Only a cell that opens something is a button (with a chevron). A `whole` cell leads, full
+ *  width, and can carry a split bar of where it stands, its parts keyed by swatch to the tiles below; progress itself
+ *  is charted once, on the job's line in the header. No glow here: these figures are read on site and in the office. */
 export function SumStrip({ cells, label, caption }: { cells: SumCell[]; label: string; caption?: string }) {
   const head = cells.find(c => c.whole)
   const parts = cells.filter(c => c.swatch)
   const rest = cells.filter(c => c !== head)
-  const row = (c: SumCell) => {
+  const tile = (c: SumCell) => {
     const text = c.nil ? '—' : c.value
     const inner = <>
       <span className="lg-l">
-        <span className="lg-name">{c.swatch && <i className={'lg-sw sw-' + c.swatch} aria-hidden="true" />}{c.label}</span>
-        {c.note && <small>{figs(c.note)}</small>}
+        <span className="lg-name kit-tile-label">{c.swatch && <i className={'lg-sw sw-' + c.swatch} aria-hidden="true" />}{c.label}</span>
         {c.warn && <span className="fig-note">{figs(c.warn)}</span>}
       </span>
-      <span className={'lg-n' + (c.neg ? ' neg' : '')} style={fitLen(text)}><Roll text={text} /></span>
+      <span className={'lg-n kit-tile-value mono' + (c.neg ? ' neg' : '')} style={fitLen(text)}><Roll text={text} /></span>
+      {c.note && <small className="kit-tile-note">{figs(c.note)}</small>}
       {c.onClick && <span className="lg-go" aria-hidden="true"><IconChevron size={18} /></span>}
     </>
-    const cls = 'lg-row' + (c.hot ? ' key' : '') + (c.nil ? ' nil' : '')
+    const cls = 'lg-row kit-sum' + (c.hot ? ' key' : '') + (c.nil ? ' nil' : '')
     return c.onClick
       ? <button key={c.key ?? c.label} type="button" className={cls + ' lg-link'} onClick={c.onClick} aria-label={c.action}>{inner}</button>
       : <div key={c.key ?? c.label} className={cls}>{inner}</div>
   }
   return (
     <div className="ledger-wrap">
-      <div className="ledger" role="group" aria-label={label} data-n={rest.length}>
-        {head && <div className="lg-head">{row(head)}<SplitBar parts={parts} /></div>}
-        {rest.length > 0 && <div className="lg-rows">{rest.map(row)}</div>}
-      </div>
+      <Panel className="ledger">
+        <div className="ledger-in" role="group" aria-label={label} data-n={rest.length}>
+          {head && <div className="lg-head">{tile(head)}<SplitBar parts={parts} /></div>}
+          {rest.length > 0 && <div className="lg-rows">{rest.map(tile)}</div>}
+        </div>
+      </Panel>
       {caption && <div className="sum-caption">{caption}</div>}
     </div>
   )

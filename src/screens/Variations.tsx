@@ -19,6 +19,7 @@ import { savePhoto, usePhotoThumb } from '../lib/photos'
 import { IconCamera, IconPlus } from '../components/Icons'
 import { figs } from '../components/Figs'
 import { voHouse } from '../lib/property'
+import { Panel } from '../components/Kit'
 
 // the units the client's schedule uses (IT, NO, LM, SM, M3), so a VO reads like the BoQ it sits beside
 const UNITS = ['IT', 'NO', 'LM', 'SM', 'M3']
@@ -221,7 +222,7 @@ export function VoList({ job, vos, vals, onToggle, onEdit, onLog }: { job: Job; 
     <section className="stack" style={{ gap: 8 }}>
       <h3 className="sec-h">Variations{sorted.length ? ` · ${sorted.length}` : ''}</h3>
       <div className="tab-actions"><button className="btn btn-sm btn-secondary" onClick={onLog}><IconPlus /> Add VO</button></div>
-      {sorted.length > 0 && <div className="panel flush clip">{sorted.map((v, i) => <VoRow key={v.id} v={v} vals={vals} idx={i} onToggle={onToggle} onEdit={onEdit} value={uv.get(v.id)} />)}</div>}
+      {sorted.length > 0 && <Panel className="flush clip">{sorted.map((v, i) => <VoRow key={v.id} v={v} vals={vals} idx={i} onToggle={onToggle} onEdit={onEdit} value={uv.get(v.id)} />)}</Panel>}
     </section>
   )
 }

@@ -14,6 +14,7 @@ import { ByClaude } from '../components/Sign'
 import { TradeList, TradeMark, useCore } from '../components/Trade'
 import { RowHit, SumStrip, TabHead } from '../components/Register'
 import { fig, figs } from '../components/Figs'
+import { Panel } from '../components/Kit'
 import { VoRow, VoSummary } from './Variations'
 import { voHouse } from '../lib/property'
 
@@ -86,7 +87,7 @@ function SiteScope({ job, scope, vos, vals, diary = [], onEditVo, onToggleVo, on
     <div className="stack">
       <TabHead label="Scope" meta={`${scope.length} item${scope.length === 1 ? '' : 's'}${vos.length ? ` · ${vos.length} VO${vos.length === 1 ? '' : 's'}` : ''}`} />
       <div className="tab-actions"><button className="btn btn-sm btn-primary" onClick={() => onLogVo()}><IconPlus /> Add VO</button></div>
-      {scope.length === 0 && vos.length === 0 && <div className="card empty">No scope on this job yet. Spot extra work? Add it as a VO, at its house.</div>}
+      {scope.length === 0 && vos.length === 0 && <Panel className="empty">No scope on this job yet. Spot extra work? Add it as a VO, at its house.</Panel>}
       {trades.length > 1 && (
         <div className="chips" role="group" aria-label="Your trade">
           <button className={'chip' + (!trade ? ' on' : '')} aria-pressed={!trade} onClick={() => setTrade('')}>All trades</button>
@@ -108,11 +109,11 @@ function SiteScope({ job, scope, vos, vals, diary = [], onEditVo, onToggleVo, on
               <span className="prop-chev" aria-hidden="true" style={{ transform: isOpen ? 'rotate(90deg)' : undefined }}><IconChevron size={16} /></span>
             </button>
             {isOpen && <div className="stack" style={{ gap: 8, marginTop: 8 }}>
-              {hv.length > 0 && <div className="panel flush clip">{hv.map((v, i) => <VoRow key={v.id} v={v} vals={vals} idx={i} onToggle={onToggleVo} onEdit={onEditVo} />)}</div>}
+              {hv.length > 0 && <Panel className="flush clip">{hv.map((v, i) => <VoRow key={v.id} v={v} vals={vals} idx={i} onToggle={onToggleVo} onEdit={onEditVo} />)}</Panel>}
               {[...new Set(lines.map(groupOf))].map(g => (
                 <div key={g}>
                   <h3 className="label" style={{ margin: '6px 0' }}>{g}</h3>
-                  <div className="panel chk">
+                  <Panel className="chk">
                     {lines.filter(i => groupOf(i) === g).map(i => {
                       const mark = marks.get(i.id), signed = !!i.valuationId, on = signed || !!mark
                       const canUndo = !signed && !!mark && undecided(mark)
@@ -128,7 +129,7 @@ function SiteScope({ job, scope, vos, vals, diary = [], onEditVo, onToggleVo, on
                         </div>
                       )
                     })}
-                  </div>
+                  </Panel>
                 </div>
               ))}
             </div>}
@@ -287,10 +288,10 @@ function OfficeScope({ job, scope, vals, onToggle, onToggleMany, onClearUnclaime
         ))}
       </div>
 
-      {empty && <div className="card empty">No scope yet. Import the client’s schedule, BoQ, scope of works or works orders and every line is read for you to check. VOs go in here too, at their house.</div>}
-      {filter === 'vos' && !vos.length && <div className="card empty">No variations yet. Add extras the moment you spot them, at their house.</div>}
+      {empty && <Panel className="empty">No scope yet. Import the client’s schedule, BoQ, scope of works or works orders and every line is read for you to check. VOs go in here too, at their house.</Panel>}
+      {filter === 'vos' && !vos.length && <Panel className="empty">No variations yet. Add extras the moment you spot them, at their house.</Panel>}
 
-      {hasProps ? <div className="panel prop-list">{properties.map(p => {
+      {hasProps ? <Panel className="prop-list">{properties.map(p => {
         const all = scope.filter(i => (i.property || '—') === p)
         const pv = vos.filter(v => houseOf(v) === p)
         const lines = shown.filter(i => (i.property || '—') === p)
@@ -311,7 +312,7 @@ function OfficeScope({ job, scope, vals, onToggle, onToggleMany, onClearUnclaime
             <div className="prop-foot"><TradeBar items={all} label={`${houseName(p)}: ${pct}% claimed`} /><span className={'prop-pct' + (pct === 100 ? ' all' : '')}>{pct === 100 && <IconCheck size={13} />}{fig(`${pct}%`)}</span></div>
           </div>
         )
-      })}</div> : houseBody(properties[0] ?? '—', false)}
+      })}</Panel> : houseBody(properties[0] ?? '—', false)}
 
       {openHouse && <Sheet onClose={() => setOpenHouse(null)} label={houseName(openHouse)} className="house-sheet">{houseBody(openHouse, true)}</Sheet>}
 
