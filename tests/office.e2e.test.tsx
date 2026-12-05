@@ -19,6 +19,7 @@ afterAll(() => { vi.unstubAllGlobals() })
 
 async function seed() {
   await db.putJob(job())
+  await db.putJob(job({ id: 'jc', name: 'Old Finished Job', status: 'Complete', createdAt: 0 }))   // not Active: still listed, no crash
   await db.putScope(line('s1', 1000, 'v1')); await db.putScope(line('s2', 500, 'v2')); await db.putScope(line('s3', 250, null))
   await db.putValuation({ id: 'v1', jobId: 'ja', number: 1, status: 'Issued', createdAt: 1, issuedAt: now, review: { sentAt: now, rounds: 1, agreedAt: now }, invoiceNumber: 'INV1', invoiceDate: now, paidAt: now, paidAmount: 1000 })
   await db.putValuation({ id: 'v2', jobId: 'ja', number: 2, status: 'Issued', createdAt: 2, issuedAt: now, review: { sentAt: now, rounds: 1, agreedAt: now } })
@@ -40,6 +41,7 @@ describe('office overview', () => {
     const bar = within(screen.getByRole('button', { name: /Windsor Road/ })).getByRole('progressbar')
     expect(bar.getAttribute('aria-valuenow')).toBe('15')
     expect(screen.getByText('£1,500.00 of £10,000.00 · 15%')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Old Finished Job/ })).toBeTruthy()
     // Needs you: Mastor's own alerts as (i) rows, to-dos from the week; the jobs list is replaced
     expect(screen.getByRole('heading', { name: /Needs you/ })).toBeTruthy()
     expect(screen.getByText('Meet Dave about the bathroom')).toBeTruthy()
@@ -86,6 +88,28 @@ describe('office overview', () => {
     expect(screen.queryByText('Total job value')).toBeNull()
     expect(screen.queryByLabelText('New job: choose the client’s files')).toBeNull()
     expect(screen.getByText('2 of 3 lines done · 67%')).toBeTruthy()
+  })
+
+  it('an operative keeps the site alerts on the wide screen, with no £', async () => {
+    wide(true)
+    await seed()
+    await db.putVariation({ id: 'vo1', jobId: 'ja', number: 1, description: 'Extra post', room: 'Rear', qty: null, unit: 'NO', rate: null, code: '', reason: '', clientRef: '', status: 'Identified', photoIds: [], dateRaised: 1, valuationId: null })
+    await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
+    render(<App />)
+    expect(await screen.findByText('1 VO not measured')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/£/)
+    click(screen.getAllByRole('button', { name: 'What this means' })[0])
+    expect(document.body.textContent).not.toMatch(/£/)
+  })
+
+  it('with no jobs: an empty state and New job, no tiles or chart', async () => {
+    wide(true)
+    render(<App />)
+    await screen.findByRole('button', { name: 'Set it up by hand' })
+    expect(screen.getByText(/No jobs yet/)).toBeTruthy()
+    expect(screen.getByLabelText('New job: choose the client’s files')).toBeTruthy()
+    expect(screen.queryByText('Total job value')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Money agreed per month' })).toBeNull()
   })
 
   it('a phone keeps the jobs list', async () => {

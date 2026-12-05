@@ -52,19 +52,19 @@ import { addDays } from './lib/dates'
 /** Where each kind of alert is dealt with in the job. */
 const ALERT_TAB: Record<AlertPlace, string> = { vals: 'vals', vos: 'scope', scope: 'scope', gap: 'home', setup: 'home', diary: 'diary' }
 
-function weekAlerts(jobs: Job[], scope: ScopeItem[], vos: Variation[], vals: Valuation[], orders: WorkOrder[], diary: DiaryEntry[]): WeekAlert[] {
+function weekAlerts(jobs: Job[], scope: ScopeItem[], vos: Variation[], vals: Valuation[], orders: WorkOrder[], diary: DiaryEntry[], siteOnly = false): WeekAlert[] {
   const today = dayKey()
   return jobs.filter(j => j.status !== 'Complete').flatMap(j => {
     const of = <T extends { jobId: string }>(xs: T[]) => xs.filter(x => x.jobId === j.id)
     const jv = of(vals), jd = of(diary)
-    const own: WeekAlert[] = jobAlerts(j, of(scope), of(vos), jv, of(orders), Date.now(), jd).alerts.filter(a => a.deadline)
-      .map(a => ({ jobId: j.id, text: a.text, info: a.info, hint: a.hint, kind: a.kind, tab: ALERT_TAB[a.place] }))
+    const own: WeekAlert[] = jobAlerts(j, of(scope), of(vos), jv, of(orders), Date.now(), jd).alerts.filter(a => (siteOnly ? a.site : a.deadline))   // no money: the site's own alerts, as on the job's Home
+      .map(a => ({ jobId: j.id, text: a.text, info: a.info, hint: a.hint, kind: a.kind, tab: ALERT_TAB[a.place], site: a.site }))
     const r = valRhythm(j, jv, { diary: jd, today })
     const work = r && (of(scope).some(i => jv.some(v => v.status === 'Open' && v.id === i.valuationId)) || of(vos).some(x => jv.some(v => v.status === 'Open' && v.id === x.valuationId)) || siteDaysSince(r, jd, j.id) > 0)
     const coming = r && work && r.from > today && r.from <= addDays(today, 7)
       ? [{ jobId: j.id, date: r.from, text: `${valRef(r.next)} · valuation week`, hint: lastText(r), tab: 'vals',
         info: `The monthly claim (${valRef(r.next)}) goes in ${weekText(r)}. Tick in the work done so it's ready to send.` }] : []
-    return [...own, ...coming]
+    return siteOnly ? own : [...own, ...coming]
   })
 }
 import { Splash } from './components/Splash'
@@ -422,7 +422,7 @@ export default function App() {
           readNote={readNote} />
       ) : wide ? (
         <OfficeOverview jobs={jobs} scope={scope} vos={vos} vals={vals} orders={orders} diary={diary} money={access.money} setup={setupSteps}
-          alerts={weekAlerts(jobs, scope, vos, vals, orders, diary)} onOpenJob={(j, tab) => setOpenId(j.id, tab)}
+          alerts={weekAlerts(jobs, scope, vos, vals, orders, diary, !access.money)} onOpenJob={(j, tab) => setOpenId(j.id, tab)}
           onToggle={async e => { const t = { ...e, doneAt: e.doneAt ? null : Date.now(), byClaude: null }; await act(e.jobId, ['diary'], () => db.putDiary(t), () => setDiary(all => all.map(x => (x.id === t.id ? t : x)))) }}
           onNew={files => setNewJob(files)} onByHand={() => setJobForm('new')} onDashboard={() => setShowDash(true)} onSettings={() => setSettingsOpen(true)} />
       ) : (

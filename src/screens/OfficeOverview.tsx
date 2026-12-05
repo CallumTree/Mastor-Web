@@ -31,7 +31,7 @@ function AgreedChart({ data }: { data: { month: string; agreed: number }[] }) {
           return (
             <g key={d.month}>
               {h > 0 && <rect className="kit-chart-bar" x={x} y={base - h} width={bw} height={h} rx="3" />}
-              {h > 0 && <text className="kit-chart-val mono" x={x + bw / 2} y={base - h - 6} textAnchor="middle">{short(d.agreed)}</text>}
+              {h > 0 && <text className="kit-chart-val mono" x={x + bw / 2} y={base - h - 12} textAnchor="middle">{short(d.agreed)}</text>}
               <text className="kit-chart-mon" x={x + bw / 2} y={H - 8} textAnchor="middle">{monthName(d.month)}</text>
             </g>
           )
@@ -71,7 +71,7 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
   const chart = useMemo(() => agreedByMonth(jobs, scope, vos, vals, 12, now), [jobs, scope, vos, vals, now])
   const sorted = [...jobs].sort((a, b) => (a.status === b.status ? b.createdAt - a.createdAt : a.status === 'Active' ? -1 : 1))
   const name = (id: string) => jobs.find(j => j.id === id)?.name ?? ''
-  const needs: AlertItem[] = m ? alerts.map((a, i) => ({ id: `w${i}`, job: name(a.jobId), text: a.text.replace(/ — /g, ' · '), info: a.info, hint: a.hint, tone: a.kind ?? 'do' })) : []
+  const needs: AlertItem[] = alerts.map((a, i) => ({ a, i })).filter(({ a }) => m || a.site).map(({ a, i }) => ({ id: `w${i}`, job: name(a.jobId), text: a.text.replace(/ — /g, ' · '), info: a.info, hint: a.hint, tone: a.kind ?? 'do' }))   // without money: the site's alerts only
   const open = (id: string) => { const i = Number(id.slice(1)); const a = alerts[i]; const j = a && jobs.find(x => x.id === a.jobId); if (j) onOpenJob(j, a.tab) }
   const activeN = p.active
   const tiles: { label: string; value: string; note?: string; lit: Lit }[] = [
@@ -118,7 +118,8 @@ export function OfficeOverview({ jobs, scope, vos, vals, orders = [], diary = []
             {sorted.length === 0 && <p className="kit-off-empty">{m ? 'No jobs yet. Add your first job to get started.' : 'No jobs yet. The office adds them; they’ll be here when they do.'}</p>}
             <section aria-label="Jobs">
               {sorted.map(j => {
-                const f = p.jobs.find(x => x.job.id === j.id)!
+                const f = p.jobs.find(x => x.job.id === j.id)
+                if (!f) return null
                 const lines = scope.filter(s => s.jobId === j.id)
                 const done = lines.filter(s => s.valuationId).length
                 const claimed = f.certified + f.withClient + f.inValuation

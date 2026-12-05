@@ -39518,6 +39518,7 @@ function registerSummary(job, vos, vals, now = Date.now()) {
 }
 
 // src/lib/portfolio.ts
+var certifiedAt = (v) => v.review?.agreedAt ?? v.invoiceDate ?? v.issuedAt;
 function portfolio(jobs, scope, vos, vals, now = /* @__PURE__ */ new Date()) {
   const figures = jobs.map((job) => {
     const js = scope.filter((s) => s.jobId === job.id);
@@ -39548,7 +39549,7 @@ function portfolio(jobs, scope, vos, vals, now = /* @__PURE__ */ new Date()) {
   const months = Array.from({ length: now.getMonth() + 1 }, (_, m) => ({ label: new Date(year, m, 1).toLocaleDateString("en-GB", { month: "short" }), value: 0 }));
   for (const v of vals) {
     if (!isCertified(v)) continue;
-    const at = v.review?.agreedAt ?? v.invoiceDate ?? v.issuedAt;
+    const at = certifiedAt(v);
     if (!at) continue;
     const d = new Date(at);
     if (d.getFullYear() !== year) continue;

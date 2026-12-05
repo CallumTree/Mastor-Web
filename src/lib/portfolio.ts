@@ -27,6 +27,9 @@ export interface Portfolio {
   voGroups: { key: string; label: string; value: number; count: number; unpriced: number }[]
 }
 
+/** The date a certified valuation counts in: when the client agreed it (older ones: invoiced, else when sent). The one rule for the year tile and the office chart. */
+export const certifiedAt = (v: Valuation) => v.review?.agreedAt ?? v.invoiceDate ?? v.issuedAt
+
 export function portfolio(jobs: Job[], scope: ScopeItem[], vos: Variation[], vals: Valuation[], now = new Date()): Portfolio {
   const figures: JobFigures[] = jobs.map(job => {
     const js = scope.filter(s => s.jobId === job.id)
@@ -50,7 +53,7 @@ export function portfolio(jobs: Job[], scope: ScopeItem[], vos: Variation[], val
   const months = Array.from({ length: now.getMonth() + 1 }, (_, m) => ({ label: new Date(year, m, 1).toLocaleDateString('en-GB', { month: 'short' }), value: 0 }))
   for (const v of vals) {
     if (!isCertified(v)) continue
-    const at = v.review?.agreedAt ?? v.invoiceDate ?? v.issuedAt   // certified when the client agreed it (older ones: when sent)
+    const at = certifiedAt(v)   // certified when the client agreed it (older ones: when sent)
     if (!at) continue
     const d = new Date(at)
     if (d.getFullYear() !== year) continue
