@@ -15,6 +15,9 @@ import { buildEvidence, evidenceFileName, orderEvidence, schemeEvidence } from '
 import { AccessContext, accessFor } from './lib/access'
 import { claimMany, claimTarget, deleteOpenValuation, ensureOpenValuation, isPriced, issueValuation, lockedIn, markAgreed, reviewStage, toggleScope, toggleVariation, valRef } from './lib/valuation'
 import { JobsList } from './screens/JobsList'
+import { OfficeOverview } from './screens/OfficeOverview'
+import { useWide } from './lib/useWide'
+import type { SetupStep } from './components/Setup'
 import { newNote } from './screens/Notes'
 import { fetchPhoto, onRemoteChange } from './lib/sync'
 import { decide, priceFromSor, voFromSuggestion } from './lib/siteRead'
@@ -136,6 +139,7 @@ export default function App() {
   // a phone's bottom tabs away from a job: the list (Jobs) or the week (Plan); Site opens the last job used, on its
   // capture screen (none ever, or since deleted: the list)
   const [home, setHome] = useState<'jobs' | 'plan'>('jobs')
+  const wide = useWide()   // the office (≥ 1024 px) gets the overview in place of the jobs list
   const toSite = () => { const id = lastJob(); if (id && jobs.some(j => j.id === id)) setOpenId(id, 'site'); else { setHome('jobs'); setOpenId(null) } }
   const toHome = (v: 'jobs' | 'plan') => { setHome(v); setOpenId(null) }
   const [jobForm, setJobForm] = useState<'new' | 'edit' | null>(null)
@@ -320,6 +324,12 @@ export default function App() {
     offerUndo(`${voRef(v.number)} deleted`, () => act(v.jobId, ['vos'], () => db.putVariation(v)), () => db.dropMedia(v.photoIds))
   }
 
+  const setupSteps: SetupStep[] | undefined = access.money ? [
+            { key: 'company', label: 'Your company details', hint: 'Name, address, VAT number and bank details: they go on every invoice.', done: !missingForInvoice(settings).length, onClick: () => setSettingsOpen(true) },
+            { key: 'rates', label: 'Your schedule of rates', hint: 'Import the SoR you price from, so lines and VOs are checked against it.', done: books.length > 0, onClick: () => setRatesOpen(true), skip: 'We don’t use one' },
+            ...(access.manage ? [{ key: 'team', label: 'Your team', hint: 'Directors, QSs, site managers and foremen: whoever runs the job.', done: false, onClick: () => setTeamOpen(true), skip: 'Just me for now' }] : []),
+            { key: 'job', label: 'Your first job, from the client’s pack', hint: 'The schedule, works orders and surveys: every line read for you to check.', done: jobs.length > 0, onClick: () => setNewJob(true) },
+          ] : undefined
   return (
     <AccessContext.Provider value={access}>
       {ready && job && <div className="banner"><SyncBadge dark /></div>}
@@ -410,14 +420,14 @@ export default function App() {
             return true
           }).then(r => { if (!r) throw new Error('not saved') })}
           readNote={readNote} />
+      ) : wide ? (
+        <OfficeOverview jobs={jobs} scope={scope} vos={vos} vals={vals} orders={orders} diary={diary} money={access.money} setup={setupSteps}
+          alerts={weekAlerts(jobs, scope, vos, vals, orders, diary)} onOpenJob={(j, tab) => setOpenId(j.id, tab)}
+          onToggle={async e => { const t = { ...e, doneAt: e.doneAt ? null : Date.now(), byClaude: null }; await act(e.jobId, ['diary'], () => db.putDiary(t), () => setDiary(all => all.map(x => (x.id === t.id ? t : x)))) }}
+          onNew={files => setNewJob(files)} onByHand={() => setJobForm('new')} onDashboard={() => setShowDash(true)} onSettings={() => setSettingsOpen(true)} />
       ) : (
         <JobsList jobs={jobs} scope={scope} vos={vos} orders={orders} diary={diary} onOpen={j => setOpenId(j.id)} view={home} onView={setHome} onSite={toSite}
-          setup={access.money ? [
-            { key: 'company', label: 'Your company details', hint: 'Name, address, VAT number and bank details: they go on every invoice.', done: !missingForInvoice(settings).length, onClick: () => setSettingsOpen(true) },
-            { key: 'rates', label: 'Your schedule of rates', hint: 'Import the SoR you price from, so lines and VOs are checked against it.', done: books.length > 0, onClick: () => setRatesOpen(true), skip: 'We don’t use one' },
-            ...(access.manage ? [{ key: 'team', label: 'Your team', hint: 'Directors, QSs, site managers and foremen: whoever runs the job.', done: false, onClick: () => setTeamOpen(true), skip: 'Just me for now' }] : []),
-            { key: 'job', label: 'Your first job, from the client’s pack', hint: 'The schedule, works orders and surveys: every line read for you to check.', done: jobs.length > 0, onClick: () => setNewJob(true) },
-          ] : undefined}
+          setup={setupSteps}
           alerts={weekAlerts(jobs, scope, vos, vals, orders, diary)}
           onToggle={async e => { const t = { ...e, doneAt: e.doneAt ? null : Date.now(), byClaude: null }; await act(e.jobId, ['diary'], () => db.putDiary(t), () => setDiary(all => all.map(x => (x.id === t.id ? t : x)))) }} onOpenLine={(j, tab) => setOpenId(j.id, tab ?? 'diary')} onNew={files => setNewJob(files)} onByHand={() => setJobForm('new')} onDashboard={() => setShowDash(true)} onSettings={() => setSettingsOpen(true)} />
       )}

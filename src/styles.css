@@ -1318,3 +1318,37 @@ button.kit-alert-main { cursor: pointer; }
 /* the aura ends 140px from the button's centre; the words below start at 104 + 52 = 156px, clear of it */
 .kit-talk-aura { position: absolute; left: 50%; top: 50%; width: 280px; height: 280px; transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--cyan-lit) 26%, transparent) 0%, color-mix(in srgb, var(--cyan) 10%, transparent) 55%, transparent 100%); }
+
+/* office overview (laptop): the kit's look, lit. Kit-prefixed so the flat-site checks pass them; office only. */
+.kit-office { background: var(--void); }
+.kit-off-head { display: flex; align-items: center; gap: 20px; max-width: 1320px; width: 100%; margin: 0 auto; padding: 24px 32px 0; box-sizing: border-box; }
+.kit-off-sync { flex: 1; font-size: 13px; color: var(--meta); }
+.kit-off-actions { display: flex; align-items: center; gap: 12px; }
+.kit-off-actions .new-hand { margin: 0; }
+.kit-off-body { width: 100%; max-width: 1320px; margin: 0 auto; padding: 8px 32px 48px; box-sizing: border-box; flex: 1; }
+.kit-off-hero { margin: 28px 0 0; font-size: 40px; font-weight: 600; letter-spacing: -.02em; color: var(--white); }
+.kit-off-sub { margin: 8px 0 0; font-size: 16px; color: var(--meta); }
+.kit-off-tiles { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.kit-office .setup { margin-top: 24px; }
+.kit-off-cols { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.kit-off-jobs { flex: 999 1 560px; padding: 24px; }
+.kit-off-needs { flex: 1 1 340px; padding: 24px; }
+.kit-off-chartp { margin-top: 16px; padding: 24px; }
+.kit-off-h { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.kit-off-count { margin-left: 8px; font-size: 14px; color: var(--gold); }
+.kit-off-empty { margin: 8px 0 0; color: var(--meta); }
+.kit-off-job { width: 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) auto; gap: 20px; align-items: center; padding: 16px 0; background: none; border: 0; border-top: 1px solid var(--edge-soft); text-align: left; color: var(--white); font: inherit; cursor: pointer; }
+.kit-off-job:hover { background: var(--card-in); }
+.kit-off-job:focus-visible { outline: 2px solid var(--white); outline-offset: -2px; }
+.kit-off-jname { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.kit-off-jname b { font-size: 16px; font-weight: 600; }
+.kit-off-jname small, .kit-off-jbar small { font-size: 13px; color: var(--meta); }
+.kit-off-jbar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kit-off-jneeds { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.kit-off-needs .wk { margin-top: 12px; }
+.kit-off-chart { margin: 0; }
+.kit-off-chart svg { width: 100%; height: auto; display: block; }
+.kit-chart-base { stroke: var(--edge-soft); stroke-width: 1; }
+.kit-chart-bar { fill: var(--cyan-lit); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--cyan) 70%, transparent)); }
+.kit-chart-val { fill: var(--ink-2); font-size: 11px; }
+.kit-chart-mon { fill: var(--meta); font-size: 12px; }
