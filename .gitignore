@@ -25,3 +25,4 @@ dist
 **/.impeccable/live/*.png
 # impeccable-ignore-end
 .superpowers/
+tsconfig.tsbuildinfo
