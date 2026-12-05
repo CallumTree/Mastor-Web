@@ -31,7 +31,8 @@ import { lastText, valRhythm, weekText } from '../lib/rhythm'
 import { fig, figs } from '../components/Figs'
 import { DockShape, captureSlot } from '../components/Dock'
 import { offerUndo } from '../lib/undo'
-import { isWide, useWide } from '../lib/useWide'
+import { useWide } from '../lib/useWide'
+import { isWide } from '../lib/wide'
 import { SiteTab } from './SiteTab'
 
 

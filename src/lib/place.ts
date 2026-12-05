@@ -4,7 +4,7 @@
  * app cold (it starts at /app, with no address to come back to). Opening a job lands on the tab you last used in it.
  * The address is replaced rather than added to, so the back button isn't filled with tabs.
  */
-import { isWide } from './useWide'
+import { isWide } from './wide'
 
 export type PlaceKey = 'job' | 'tab'
 
@@ -37,8 +37,9 @@ export function setPlace(p: Partial<Record<PlaceKey, string | null>>) {
   try {
     const s = saved(), job = u.searchParams.get('job'), tab = u.searchParams.get('tab') ?? 'home'
     s.job = job
-    // Clerk isn't a place to come back to: the tab before it is kept
-    if (job && tab !== 'ask') { delete s.tabs[job]; s.tabs[job] = tab }
+    // Clerk isn't a place to come back to, nor is the site tab (a phone opens on it anyway): the tab before it is kept,
+    // so the job still opens where it was left from the jobs list, or on the office's wide screen
+    if (job && tab !== 'ask' && tab !== 'site') { delete s.tabs[job]; s.tabs[job] = tab }
     const keep = Object.entries(s.tabs).slice(-50)
     localStorage.setItem(KEY, JSON.stringify({ job: s.job, tabs: Object.fromEntries(keep) }))
   } catch { /* storage refused: the address still holds it */ }

@@ -1,4 +1,4 @@
-/** On site, capture first: a phone opens straight onto the last job with Hold to talk, Photo and Dayworks; the rest is under More. */
+/** On site, capture first: a phone opens straight onto the last job with Tap to talk, Photo and Dayworks; the rest is under More. */
 import { describe, it, expect, afterEach, afterAll, beforeAll, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 // the test browser can't decode a photo: store it as it comes, as the diary test does
@@ -27,14 +27,14 @@ afterEach(async () => { cleanup(); vi.unstubAllGlobals(); vi.stubGlobal('fetch',
 afterAll(() => { vi.unstubAllGlobals() })
 
 describe('site screen', () => {
-  it('a phone with a last job opens on its site tab: Hold to talk, Photo, Dayworks, no money, one site line', async () => {
+  it('a phone with a last job opens on its site tab: Tap to talk, Photo, Dayworks, no money, one site line', async () => {
     wide(false)
     await db.putJob(job())
     // two things for site (no scope yet; a late to-do) and money ones (no PO) the site screen doesn't carry
     await db.putDiary({ id: 't1', jobId: 'js', date: '2020-01-02', type: 'todo', note: 'Meet Dave about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1 } as never)
     lastUsed('js')
     render(<App />)
-    const talk = await screen.findByRole('button', { name: 'Hold to talk' })
+    const talk = await screen.findByRole('button', { name: 'Tap to talk' })
     expect(screen.getByText('Windsor Road')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Dayworks/ })).toBeTruthy()
     expect(screen.getByText('Photo')).toBeTruthy()
@@ -44,7 +44,7 @@ describe('site screen', () => {
     expect(screen.getByText('1 to-do late')).toBeTruthy()   // the first site alert, a stop
     expect(screen.queryByText(/No PO/)).toBeNull()
 
-    // Hold to talk: already recording, as Voice note was
+    // Tap to talk: already recording, as Voice note was
     click(talk)
     expect(await screen.findByRole('button', { name: 'Stop and save' })).toBeTruthy()
     click(screen.getByRole('button', { name: 'Discard' }))
@@ -55,7 +55,7 @@ describe('site screen', () => {
     const photo = screen.getByLabelText('Photo') as HTMLInputElement
     fireEvent.change(photo, { target: { files: [new File(['p'], 'gutter.jpg', { type: 'image/jpeg' })] } })
     expect(await screen.findByText('Photo added to today’s diary')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Hold to talk' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Tap to talk' })).toBeTruthy()
     await waitFor(async () => expect((await db.diary('js')).filter(d => d.type === 'photo').length).toBe(1))
     click(screen.getByRole('button', { name: 'Undo' }))
     await waitFor(async () => expect((await db.diary('js')).filter(d => d.type === 'photo').length).toBe(0))
@@ -68,7 +68,20 @@ describe('site screen', () => {
     cleanup(); render(<App />)
     click(await screen.findByRole('button', { name: /Change/ }))
     await screen.findByRole('button', { name: /Windsor Road/ })
-    expect(screen.queryByRole('button', { name: 'Hold to talk' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
+  })
+
+  it('a phone cold start opens site but keeps the job’s last tab: the wide screen still opens it on Vals', async () => {
+    wide(false)
+    await db.putJob(job())
+    lastUsed('js', 'vals')
+    render(<App />)
+    await screen.findByRole('button', { name: 'Tap to talk' })
+    expect(JSON.parse(localStorage.getItem('mastor.place')!).tabs.js).toBe('vals')
+    cleanup(); history.replaceState(null, '', '/'); wide(true)
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Valuations' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
   })
 
   it('an operative sees the same site screen with no £', async () => {
@@ -77,7 +90,7 @@ describe('site screen', () => {
     await db.putJob(job())
     lastUsed('js')
     render(<App />)
-    await screen.findByRole('button', { name: 'Hold to talk' })
+    await screen.findByRole('button', { name: 'Tap to talk' })
     expect(document.body.textContent).not.toContain('£')
     click(screen.getByRole('button', { name: 'More' }))
     expect(screen.queryByRole('button', { name: 'Council VO' })).toBeNull()   // the client's VO import prices VOs: money only
@@ -90,7 +103,7 @@ describe('site screen', () => {
     lastUsed('gone')
     render(<App />)
     await screen.findByRole('button', { name: /Other Street/ })
-    expect(screen.queryByRole('button', { name: 'Hold to talk' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
   })
 
   it('no last job → the jobs list', async () => {
@@ -98,7 +111,7 @@ describe('site screen', () => {
     await db.putJob(job())
     render(<App />)
     await screen.findByRole('button', { name: /Windsor Road/ })
-    expect(screen.queryByRole('button', { name: 'Hold to talk' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
   })
 
   it('on a wide screen the last job opens where it was, as before', async () => {
@@ -108,7 +121,7 @@ describe('site screen', () => {
     lastUsed('js', 'scope')
     render(<App />)
     await screen.findByText('Masonry paint')
-    expect(screen.queryByRole('button', { name: 'Hold to talk' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
     click(screen.getByRole('button', { name: 'Capture' }))   // the capture menu, as today
     expect(await screen.findByText(/^Capture · /)).toBeTruthy()
   })
@@ -119,7 +132,7 @@ describe('site screen', () => {
     render(<App />)
     click(await screen.findByRole('button', { name: /Windsor Road/ }))
     click(await screen.findByRole('button', { name: 'Capture' }))
-    await screen.findByRole('button', { name: 'Hold to talk' })
+    await screen.findByRole('button', { name: 'Tap to talk' })
     expect(screen.queryByText(/^Capture · /)).toBeNull()   // no menu: the site tab is the capture
 
     const more = () => { if (!screen.queryByRole('button', { name: 'Variation' })) click(screen.getByRole('button', { name: 'More' })) }

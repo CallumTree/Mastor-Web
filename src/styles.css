@@ -1286,7 +1286,7 @@ button.kit-alert-main { cursor: pointer; }
 .site-job-sub { grid-column: 1; font-size: 13px; color: var(--meta); }
 .site-job-change { grid-column: 2; grid-row: 1 / span 2; font-size: 14px; color: var(--ink-2); }
 .site-talk { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 0 24px; }
-.site-talk-say { margin: 44px 0 0; max-width: 280px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.site-talk-say { margin: 52px 0 0; max-width: 280px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
 .site-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .site-btn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 64px; padding: 0 12px; background: var(--panel); border: 1px solid var(--rule-ctl);
   border-radius: var(--r); color: var(--white); font: 600 16px var(--font-words); cursor: pointer; }
@@ -1299,9 +1299,10 @@ button.kit-alert-main { cursor: pointer; }
 .kit-talk { position: relative; width: 208px; height: 208px; border-radius: 50%; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   color: var(--on-signal); font: 700 19px var(--font-words);
   background: radial-gradient(circle at 50% 38%, var(--white) 0%, var(--white-press) 60%, var(--ink-2) 100%);
-  box-shadow: 0 0 0 10px var(--ground), 0 0 0 11px color-mix(in srgb, var(--cyan-lit) 55%, transparent), 0 0 28px 12px color-mix(in srgb, var(--cyan-lit) 30%, transparent); }
+  box-shadow: 0 0 0 10px var(--ground), 0 0 0 11px color-mix(in srgb, var(--cyan-lit) 55%, transparent); }   /* a hard ring; the aura is the one glow */
 .kit-talk:active { background: var(--white-press); }
 .kit-talk:focus-visible { outline: 3px solid var(--white); outline-offset: 14px; }
 .site-talk-core { position: relative; isolation: isolate; width: 208px; height: 208px; }
-.kit-talk-aura { position: absolute; left: 50%; top: 50%; width: 320px; height: 320px; transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
+/* the aura ends 140px from the button's centre; the words below start at 104 + 52 = 156px, clear of it */
+.kit-talk-aura { position: absolute; left: 50%; top: 50%; width: 280px; height: 280px; transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--cyan-lit) 26%, transparent) 0%, color-mix(in srgb, var(--cyan) 10%, transparent) 55%, transparent 100%); }

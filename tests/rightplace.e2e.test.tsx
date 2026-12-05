@@ -1,13 +1,10 @@
 /** The right place: an alert opens the tab it's about; the app reopens where you left off; a job opens on its last tab. */
-import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest'
+import { describe, it, expect, afterAll } from 'vitest'
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import App from '../src/App'
 import { db, wipeLocal } from '../src/lib/db'
 
-// the office's wide screen (≥1024 px): there the capture key still opens the capture menu, and a cold start reopens the last tab (on a phone: the site tab, tests/site.e2e.test.tsx)
-const wideScreen = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
-beforeAll(() => wideScreen())
-afterAll(async () => { cleanup(); vi.unstubAllGlobals(); await wipeLocal() })
+afterAll(async () => { cleanup(); await wipeLocal() })
 const click = (el: Element) => fireEvent.click(el)
 const nav = (name: string) => click(screen.getAllByRole('button').find(b => b.closest('nav') && b.textContent?.toLowerCase().includes(name))!)
 const DAY = 86_400_000
@@ -27,14 +24,19 @@ describe('the right place', () => {
     // straight to Vals, not the Diary
     expect(await screen.findByRole('heading', { name: 'Valuations' })).toBeTruthy()
 
-    // the app closed and opened again (no address to come back to): back in Ridge Row, on Vals
+    // a reload (the job is in the address): still on Vals
+    cleanup(); render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Valuations' })).toBeTruthy()
+
+    // the app closed and opened again on the phone (no address to come back to): back in Ridge Row, on its site tab
+    // (the wide screen reopens on the last tab: tests/site.e2e.test.tsx)
     cleanup(); history.replaceState(null, '', '/')
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Valuations' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Ridge Row' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Tap to talk' })).toBeTruthy()
+    expect(screen.getByText('Ridge Row')).toBeTruthy()
 
     // back to the list, into Tor View (first time: Home), over to Scope; then Ridge Row opens on Vals, Tor View on Scope
-    click(screen.getByRole('button', { name: 'Jobs' }))
+    click(screen.getByRole('button', { name: /Change/ }))
     click(await screen.findByRole('button', { name: /Tor View/ }))
     await screen.findByRole('heading', { name: 'Tor View' })
     expect(screen.queryByRole('heading', { name: 'Valuations' })).toBeNull()

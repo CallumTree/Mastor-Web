@@ -1,5 +1,5 @@
 /**
- * The site screen: capture first. One thumb, in the rain: the job you're on, Hold to talk, Photo and Dayworks, then the
+ * The site screen: capture first. One thumb, in the rain: the job you're on, Tap to talk (tap again to stop), Photo and Dayworks, then the
  * one thing site needs to know, then More for the rest. No money, no charts; flat and high-contrast for sunlight. The
  * talk button's aura is the only light on it (kit classes; no glow layer, no lit panels, no motion).
  */
@@ -38,9 +38,9 @@ export function SiteTab({ job, alerts, onVoice, onPhoto, onDayworks, onJobs, onO
       <div className="site-talk">
         <div className="site-talk-core">
           <div className="kit-talk-aura" aria-hidden="true" />
-          <button type="button" className="kit-talk" aria-label="Hold to talk" onClick={onVoice}>
+          <button type="button" className="kit-talk" aria-label="Tap to talk" onClick={onVoice}>
             <IconMic size={44} />
-            <span>Hold to talk</span>
+            <span>Tap to talk</span>
           </button>
         </div>
         <p className="site-talk-say">Say what’s done, what’s extra and what you need. Mastor sorts the rest.</p>
