@@ -7,7 +7,6 @@ import { WORK_LABEL, type Cost, type DiaryEntry, type Job, type JobDocument, typ
 import { OrdersTab } from './Orders'
 import { DocumentsPanel } from './Documents'
 import { money } from '../lib/format'
-import { Trace } from '../components/Trace'
 import { placeParam, setPlace } from '../lib/place'
 import { IconBack, IconCamera, IconChevron, IconDiary, IconFlag, IconHome, IconPin, IconScope, IconSettings, IconValuation, IconVideo, IconClock, IconMic, IconPlus, IconAsk } from '../components/Icons'
 import { VoList } from './Variations'
@@ -17,8 +16,9 @@ import { JobLine, type LineMark } from './Plan'
 import { NoteEditor, NoteRow, NotesSheet, newNote, sortNotes } from './Notes'
 import { dayKey } from '../lib/dates'
 import { Sheet, TitleBlock } from '../components/Ui'
-import { ByClaude, SignMark, SIGN_WORD, type SignKind } from '../components/Sign'
+import { ByClaude } from '../components/Sign'
 import { currentCompany } from '../lib/sync'
+import { MeetingHead } from './MeetingHead'
 import { ValuationsTab } from './Valuations'
 import { AskTab } from './Ask'
 import { isCertified, isWithClient, jobWorth, valRef, valTotals } from '../lib/valuation'
@@ -135,8 +135,7 @@ function Home({ job, vos, scope, vals, go, onSetup, onUpdateJob, notes, onSaveNo
   // the same alerts Claude reads through the connector (lib/alerts); operatives see only the site ones
   const { alerts, gap, poNote } = jobAlerts(job, scope, vos, vals, orders, Date.now(), diary)
   const placeAction = (p: AlertPlace) => (p === 'gap' ? () => setGapOpen(true) : p === 'setup' ? onSetup : () => go(p))
-  const actions = alerts.filter(a => seesMoney || a.site).map(a => ({ ...a, onClick: placeAction(a.place) }))
-  const liveAt = actions.findIndex(a => a.kind === 'do')   // one live thing: the first next step
+  const shown = alerts.filter(a => seesMoney || a.site)
   // the margin row's note: provisional, its share and costs, or a nudge to add costs (set in the mono by the ledger)
   const marginNote = !(margin.costs || margin.labourEstimate != null) ? { note: 'Add costs' } : margin.provisional.length ? { warn: 'Provisional' } : { note: `costs so far ${money(margin.costs)}${margin.pct != null ? ` · ${margin.pct}%` : ''}` }
 
@@ -149,21 +148,8 @@ function Home({ job, vos, scope, vals, go, onSetup, onUpdateJob, notes, onSaveNo
         { label: 'Margin so far', value: money(margin.margin), nil: !(margin.costs || margin.labourEstimate != null), neg: margin.margin < 0, onClick: onCosts, action: `Margin so far ${money(margin.margin)} — costs and margin`,
           ...marginNote },
       ]} />}
-      <h2 className="sec-h">{actions.length ? `Action needed · ${actions.length}` : 'All clear'}</h2>
-      <div className="acts">
-        {actions.length === 0 && <div className="act act-clear"><SignMark kind="ok" size={22} /><span>Nothing outstanding on this job.</span></div>}
-        {actions.map((a, i) => {
-          const kind: SignKind = a.kind
-          return (
-            <button key={i} className={'act act-' + kind + (i === liveAt ? ' live' : '')} onClick={a.onClick}>
-              {i === liveAt && <Trace r={8} />}
-              <SignMark kind={kind} size={22} />
-              <span className="grow"><span className="sr-only">{SIGN_WORD[kind]}: </span><span className="act-t">{figs(a.text)}</span><span className="act-h">{figs(a.hint)}</span></span>
-              <svg aria-hidden="true" className="act-chev" width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" /></svg>
-            </button>
-          )
-        })}
-      </div>
+      <MeetingHead job={job} scope={scope} vos={vos} vals={vals} money={seesMoney} diary={diary}
+        alerts={shown} onOpenAlert={a => placeAction(a.place)()} />
       {poNote && <div className="panel t-small" style={{ padding: '10px 14px', marginTop: 10 }}><span className="label" style={{ marginRight: 6 }}>PO</span>{poNote} · <button className="linkish tap slate" onClick={() => setGapOpen(true)}>review</button></div>}
       {gapOpen && gap && <PoGapSheet job={job} gap={gap} onClose={() => setGapOpen(false)} onSetup={() => { setGapOpen(false); onSetup() }} onSave={j => {
         setGapOpen(false); onUpdateJob(j)
@@ -204,7 +190,7 @@ function valMarks(job: Job, vals: Valuation[], diary: DiaryEntry[], onOpen: () =
 /** Tabs that are all money: operatives don't get them. */
 const MONEY_TABS: Tab[] = ['vals']
 const NAV: { tab: Tab; label: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
-  { tab: 'home', label: 'Home', Icon: IconHome },
+  { tab: 'home', label: 'Job', Icon: IconHome },
   { tab: 'diary', label: 'Diary', Icon: IconDiary },
   { tab: 'scope', label: 'Scope', Icon: IconScope },
   { tab: 'vals', label: 'Vals', Icon: IconValuation },

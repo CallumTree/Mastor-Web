@@ -21,7 +21,7 @@ describe('BoQ vs PO difference', () => {
     type('Description *', 'Kitchen partition'); type('Qty', '1'); type('Rate (£)', '900')
     click(screen.getAllByRole('button', { name: 'Add line' }).at(-1)!)
     await waitFor(() => expect(document.querySelector('.sheet')).toBeNull())
-    nav('home')
+    nav('job')
     click(await screen.findByText(/^BoQ over PO$/))
     type(/why \(for the record\)/i, 'Added after PO — Dylan aware')
     click(screen.getByRole('button', { name: /accept £136\.65 difference/i }))
@@ -39,7 +39,7 @@ describe('BoQ vs PO difference', () => {
     expect(box.value).toBe('')
     click(screen.getByLabelText(/pin to the top/i))
     click(screen.getByRole('button', { name: 'Save' }))
-    nav('home')
+    nav('job')
     await screen.findByText('Tenant asked for extra socket in bedroom 2')   // pinned, so it's on the job's home
     expect(screen.queryByText(/PO difference of £136\.65 accepted \(BoQ/)).toBeNull()      // not pinned: in the notes, not on Home
     click(screen.getByRole('button', { name: 'All notes' }))
@@ -50,7 +50,7 @@ describe('BoQ vs PO difference', () => {
     nav('diary')
     await openToday()
     await screen.findByText(/photos, video & voice \(0\)/i)
-    nav('home')
+    nav('job')
     // change the uplifts → the difference changes → flagged again
     click(screen.getByRole('button', { name: /job setup/i }))
     type('Uplift 2 (%)', '6')

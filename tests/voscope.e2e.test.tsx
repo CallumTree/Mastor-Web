@@ -26,7 +26,7 @@ describe('VOs in Scope', () => {
     render(<App />)
     click(await screen.findByRole('button', { name: /^Elm Row/ }))
     await screen.findByRole('heading', { name: 'Elm Row' })
-    expect(screen.getAllByRole('button').filter(b => b.closest('nav')).map(b => b.textContent)).toEqual(['', 'Home', 'Diary', 'Scope', 'Vals'])   // the capture key, then four tabs: no VOs tab
+    expect(screen.getAllByRole('button').filter(b => b.closest('nav')).map(b => b.textContent)).toEqual(['', 'Job', 'Diary', 'Scope', 'Vals'])   // the capture key, then four tabs: no VOs tab
     nav('scope')
 
     // add a VO at No. 5, from Scope

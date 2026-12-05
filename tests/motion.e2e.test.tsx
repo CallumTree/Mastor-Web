@@ -24,7 +24,7 @@ describe('motion', () => {
     click(screen.getByRole('button', { name: 'Clerk' }))
     await waitFor(() => expect(mark()).toBeNull())   // Clerk lives in the header: no tab is marked
 
-    click(tab('home'))
+    click(tab('job'))
     click(await screen.findByRole('button', { name: 'Capture' }))
     await screen.findByText(/^Capture · /)
     const close = container.querySelector('.cap-close')!

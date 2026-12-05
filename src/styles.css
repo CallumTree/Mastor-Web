@@ -1268,3 +1268,10 @@ button.kit-alert-main { cursor: pointer; }
 .kit-alert-i { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--edge-btn); background: var(--panel-2); color: var(--ink-2); font: italic 600 15px var(--font-words); cursor: pointer; }
 .kit-alert-i[aria-expanded="true"] { border-color: var(--cyan); color: var(--cyan-lit); }
 .kit-alert-info { margin: 10px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--card-in); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+
+/* meeting view: the job's first tab */
+.meeting-head { padding: 8px 0 4px; }
+.meeting-ring { display: grid; place-items: center; padding: 12px 0 18px; }
+.meeting-tiles { display: grid; gap: 10px; margin-bottom: 18px; }
+.meeting-lines { text-align: center; color: var(--meta); margin: 0 0 18px; }
+@media (min-width: 560px) { .meeting-tiles { grid-template-columns: repeat(3, 1fr); } }

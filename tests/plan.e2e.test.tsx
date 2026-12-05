@@ -71,7 +71,7 @@ describe('the job line', () => {
     await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
     cleanup(); render(<App />)
     await screen.findByRole('heading', { name: 'Hill Terrace' })
-    nav('home'); nav('diary')
+    nav('job'); nav('diary')
     await screen.findByText('Kitchen refit starts')
     expect(screen.queryByText('1 to-do with no date')).toBeNull()
     expect(screen.queryByText(/Chase VO I reference/)).toBeNull()
