@@ -39294,6 +39294,9 @@ var voRef = (n) => `VO ${roman(n)}`;
 var ukDate = (t) => new Date(t).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 var qtyText = (q) => Number.isInteger(q) ? String(q) : q.toFixed(2);
 
+// src/lib/useWide.ts
+var import_react = __toESM(require_react(), 1);
+
 // src/lib/valuation.ts
 var valRef = (n) => `VAL ${roman(n)}`;
 var pennies = (x) => Math.round(x * 100 + 1e-7 * Math.sign(x)) / 100;
@@ -39427,7 +39430,7 @@ var lastText = (r) => r.last ? `last one ${valRef(r.last.number)}, sent ${new Da
 var siteDaysSince = (r, diary, jobId) => new Set(diary.filter((e) => e.jobId === jobId && SITE.has(e.type) && e.date > r.since).map((e) => e.date)).size;
 
 // src/lib/chase.tsx
-var import_react = __toESM(require_react(), 1);
+var import_react2 = __toESM(require_react(), 1);
 
 // src/components/Sign.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);

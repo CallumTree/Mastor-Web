@@ -81,12 +81,13 @@ describe('site diary', () => {
     await screen.findByText(/^Yesterday · /)
     expect(screen.queryByText(/recent days/i)).toBeNull()
 
-    // --- one kind of note: ⊕ capture offers "Note" (on record); today's site log is the Diary tab
+    // --- one kind of note: ⊕ capture (on a phone, the site tab's More) offers "Note" (on record); today's site log is the Diary tab
     nav('scope')
     click(screen.getByRole('button', { name: 'Capture' }))
+    click(await screen.findByRole('button', { name: 'More' }))
     expect(await screen.findByRole('button', { name: /^Note$/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /diary note|job note/i })).toBeNull()
-    click(screen.getByRole('button', { name: 'Close' }))
+    click(screen.getByRole('button', { name: 'More' }))
     nav('diary')
     await openToday()
     await screen.findByText(/^(Today|Yesterday) · /)

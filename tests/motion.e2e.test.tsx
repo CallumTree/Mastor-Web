@@ -6,7 +6,9 @@ import App from '../src/App'
 
 const click = (el: Element) => fireEvent.click(el)
 const tab = (name: string) => screen.getAllByRole('button').find(b => b.closest('nav') && b.textContent?.toLowerCase() === name)!
-beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 }))) })
+// the office's wide screen (≥1024 px): there the capture key still opens the capture menu, and a cold start reopens the last tab (on a phone: the site tab, tests/site.e2e.test.tsx)
+const wideScreen = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 }))); wideScreen() })
 
 describe('motion', () => {
   it('the tab marker follows the tab; the + closes the menu it opened', async () => {

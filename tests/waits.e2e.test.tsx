@@ -11,8 +11,11 @@ import { db, wipeLocal } from '../src/lib/db'
 
 const click = (el: Element) => fireEvent.click(el)
 const nav = (name: string) => click(screen.getAllByRole('button').find(b => b.closest('nav') && b.textContent?.toLowerCase().includes(name))!)
+// the office's wide screen (≥1024 px): there the capture key still opens the capture menu, and a cold start reopens the last tab (on a phone: the site tab, tests/site.e2e.test.tsx)
+const wideScreen = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
 beforeAll(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
+  wideScreen()
   // a microphone that works: getUserMedia and a recorder that records nothing
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } })
   vi.stubGlobal('MediaRecorder', class { state = 'inactive'; mimeType = 'audio/webm'; ondataavailable: unknown = null; onstop: (() => void) | null = null; start() { this.state = 'recording' } stop() { this.state = 'inactive'; this.onstop?.() } })

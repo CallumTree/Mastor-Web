@@ -30,7 +30,8 @@ describe('BoQ vs PO difference', () => {
     await waitFor(async () => expect((await db.diary((await db.jobs())[0].id)).some(d => d.type === 'note' && /PO difference of £136\.65 accepted \(BoQ over PO\): Added after PO — Dylan aware/.test(d.note))).toBe(true))   // on record in the notes
 
     // a note from ⊕ is written on today's diary day; filed as Client it becomes a note of its own, and pinned it shows on Home
-    click(screen.getByRole('button', { name: 'Capture' }))
+    click(screen.getByRole('button', { name: 'Capture' }))   // on a phone: the site tab, Note under More
+    click(await screen.findByRole('button', { name: 'More' }))
     click(await screen.findByRole('button', { name: /^Note$/ }))
     const box = await screen.findByPlaceholderText(/what happened on site today/i) as HTMLTextAreaElement
     fireEvent.change(box, { target: { value: 'Tenant asked for extra socket in bedroom 2' } })

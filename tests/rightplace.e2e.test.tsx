@@ -1,10 +1,13 @@
 /** The right place: an alert opens the tab it's about; the app reopens where you left off; a job opens on its last tab. */
-import { describe, it, expect, afterAll } from 'vitest'
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import App from '../src/App'
 import { db, wipeLocal } from '../src/lib/db'
 
-afterAll(async () => { cleanup(); await wipeLocal() })
+// the office's wide screen (≥1024 px): there the capture key still opens the capture menu, and a cold start reopens the last tab (on a phone: the site tab, tests/site.e2e.test.tsx)
+const wideScreen = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+beforeAll(() => wideScreen())
+afterAll(async () => { cleanup(); vi.unstubAllGlobals(); await wipeLocal() })
 const click = (el: Element) => fireEvent.click(el)
 const nav = (name: string) => click(screen.getAllByRole('button').find(b => b.closest('nav') && b.textContent?.toLowerCase().includes(name))!)
 const DAY = 86_400_000

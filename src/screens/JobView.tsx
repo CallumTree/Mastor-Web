@@ -31,9 +31,11 @@ import { lastText, valRhythm, weekText } from '../lib/rhythm'
 import { fig, figs } from '../components/Figs'
 import { DockShape, captureSlot } from '../components/Dock'
 import { offerUndo } from '../lib/undo'
+import { isWide, useWide } from '../lib/useWide'
+import { SiteTab } from './SiteTab'
 
 
-export type Tab = 'home' | 'diary' | 'scope' | 'vos' | 'vals' | 'ask'
+export type Tab = 'home' | 'site' | 'diary' | 'scope' | 'vos' | 'vals' | 'ask'
 
 export interface Rail { done: number; sent: number; next: number; label: string; short: string }
 
@@ -216,7 +218,9 @@ export function JobView(p: {
   const access = useAccess()
   const nav = NAV.filter(n => access.money || !MONEY_TABS.includes(n.tab))
   // the tab is kept in the address with the job, so a reload comes back to it (Clerk too, from the header)
-  const [tab, setTabState] = useState<Tab>(() => { const t = placeParam('tab'); return t === 'ask' ? 'ask' : t === 'vos' ? 'scope' : nav.find(n => n.tab === t)?.tab ?? 'home' })
+  // the site tab (capture first) is a phone's: on the office's wide screen an old address for it opens the job's first tab
+  const [tab, setTabState] = useState<Tab>(() => { const t = placeParam('tab'); return t === 'ask' ? 'ask' : t === 'vos' ? 'scope' : t === 'site' && !isWide() ? 'site' : nav.find(n => n.tab === t)?.tab ?? 'home' })
+  const wide = useWide()
   // the VOs live in Scope, at their house, with the lines: anything that asks for them (an alert, a link, an old address) opens Scope
   const setTab = (t: Tab) => { const to = t === 'vos' ? 'scope' : t; setTabState(to); setPlace({ tab: to === 'home' ? null : to }) }
   const [askSeed, setAskSeed] = useState<string | null>(null)   // a question handed to Clerk from elsewhere (e.g. a PO just added)
@@ -258,7 +262,17 @@ export function JobView(p: {
   return (
     <TradeCores.Provider value={cores}>
       <main className="page with-rail">
-        <Hero job={job} compact={tab !== 'home'} rail={jobRail(job, scope, vals, vos, access.money, p.diary)} onBack={onBack} onSetup={onSetup} onClerk={() => setTab('ask')} inClerk={tab === 'ask'} />
+        {tab !== 'site' && <Hero job={job} compact={tab !== 'home'} rail={jobRail(job, scope, vals, vos, access.money, p.diary)} onBack={onBack} onSetup={onSetup} onClerk={() => setTab('ask')} inClerk={tab === 'ask'} />}
+        {tab === 'site' && <SiteTab job={job} error={capErr}
+          alerts={jobAlerts(job, scope, vos, vals, p.orders, Date.now(), p.diary).alerts} onOpenAlert={a => setTab(a.place === 'gap' || a.place === 'setup' ? 'home' : a.place)}
+          onVoice={() => setQuickVoice(true)} onPhoto={f => quickAdd(f, 'photo')} onDayworks={() => p.onDayworks(true)} onJobs={onBack}
+          more={[
+            { label: 'Video', file: { accept: 'video/*', onFile: f => quickAdd(f, 'video') } },
+            { label: 'Variation', onClick: () => onLogVariation() },
+            // the client's VO ticket or site instruction, read in: it prices VOs, so only for those who see money
+            ...(access.money ? [{ label: 'Council VO', onClick: p.onImportVo }] : []),
+            { label: 'Note', onClick: () => { setFocusNote(true); openDay(dayKey()) } },
+          ]} />}
         {tab === 'home' && <Home job={job} vos={vos} scope={scope} vals={vals} go={setTab} onSetup={onSetup} onUpdateJob={p.onUpdateJob}
           margin={jobMargin(job, scope, vos, p.costs, p.diary, p.dayRate)} onCosts={p.onCosts} orders={p.orders}
           documents={<DocumentsPanel docs={p.docs} onAdd={p.onAddDoc} onOpen={p.onOpenDoc} onDelete={p.onDeleteDoc} onAsk={currentCompany() ? askClerk : undefined} />}
@@ -292,7 +306,8 @@ export function JobView(p: {
         return (
           <nav className={'nav' + (sinking ? ' sinking' : '')} style={{ '--dock-cols': `repeat(${nav.length + 1}, minmax(0, 1fr))`, '--n': nav.length, '--cap-x': `calc(4px + (100% - 8px) * ${(slot + 0.5) / (nav.length + 1)})` } as React.CSSProperties}>
             <DockShape tabs={nav.length} active={at} Icon={at >= 0 ? nav[at].Icon : undefined} capture={tab !== 'ask'} sinking={sinking} />
-            {tab !== 'ask' && <button className="nav-capture" aria-label="Capture" onClick={() => { setCapErr(null); setCapture(true) }}><span><IconPlus size={28} /></span></button>}
+            {/* on a phone the capture key is the site tab (capture first); the office's wide screen keeps the capture menu */}
+            {tab !== 'ask' && <button className="nav-capture" aria-label="Capture" aria-current={tab === 'site' ? 'page' : undefined} onClick={() => { setCapErr(null); if (wide) setCapture(true); else setTab('site') }}><span><IconPlus size={28} /></span></button>}
             {cells}
             {/* the tab marker on the plain bar (narrow phones, the desktop rail): one bar that slides to the tab you tap */}
             {at >= 0 && <span className="nav-mark" aria-hidden="true" style={{ '--i': at } as React.CSSProperties} />}

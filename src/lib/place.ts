@@ -4,6 +4,8 @@
  * app cold (it starts at /app, with no address to come back to). Opening a job lands on the tab you last used in it.
  * The address is replaced rather than added to, so the back button isn't filled with tabs.
  */
+import { isWide } from './useWide'
+
 export type PlaceKey = 'job' | 'tab'
 
 const KEY = 'mastor.place'
@@ -15,12 +17,14 @@ const saved = (): Saved => {
 
 export const placeParam = (k: PlaceKey) => new URLSearchParams(location.search).get(k)
 
-/** The job to open with: the one in the address, else the one this phone was last in (none if it was on the jobs list). */
+/** The job to open with: the one in the address, else the one this phone was last in (none if it was on the jobs list).
+ *  Opened cold on a phone, that job opens on its site tab (capture first); the office's wide screen opens the tab last
+ *  used in it. A job that's since been deleted isn't found, and the jobs list shows instead (App). */
 export function startJob() {
   const q = new URLSearchParams(location.search)
   if (q.has('job')) return q.get('job')
   const job = saved().job
-  if (job) setPlace({ job, tab: lastTab(job) })
+  if (job) setPlace({ job, tab: isWide() ? lastTab(job) : 'site' })
   return job
 }
 /** The tab last used in a job on this phone, or null (Home). */
