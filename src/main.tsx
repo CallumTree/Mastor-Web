@@ -12,6 +12,7 @@ import { Consent } from './screens/Consent'
 import { useState } from 'react'
 import './styles.css'
 import { startPressTrace } from './lib/trace'
+import { installErrorReporting } from './lib/report'
 import { HOME, isBranchPreview, shouldGoHome } from './lib/host'
 // One live address; branch previews stay where they are so changes can be checked before merging
 if (shouldGoHome(location.hostname)) {
@@ -19,6 +20,7 @@ if (shouldGoHome(location.hostname)) {
 }
 if (isBranchPreview(location.hostname)) document.title = 'Preview · Mastor'
 startPressTrace()
+installErrorReporting()   // uncaught errors and failed promises reach the server's error log
 // everything renders the app
 // Claude (or another app) asking to use Mastor as you: sign in as usual, then allow or refuse
 const ConsentRoot = () => <><ProblemBoundary><Gate><Consent /></Gate></ProblemBoundary><ProblemBar /></>

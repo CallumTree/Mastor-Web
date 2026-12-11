@@ -1,5 +1,6 @@
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
 import { SignMark } from './Sign'
+import { reportError } from '../lib/report'
 
 /**
  * What went wrong, in site words. Everything Mastor stores is written to the phone the moment it's
@@ -47,7 +48,7 @@ export function ProblemBar() {
 export class ProblemBoundary extends Component<{ children: ReactNode }, { err: Error | null }> {
   state = { err: null as Error | null }
   static getDerivedStateFromError(err: Error) { return { err } }
-  componentDidCatch(err: Error, info: ErrorInfo) { console.error(err, info.componentStack) }
+  componentDidCatch(err: Error, info: ErrorInfo) { console.error(err, info.componentStack); void reportError(err, 'render') }
   render() {
     if (!this.state.err) return this.props.children
     return (

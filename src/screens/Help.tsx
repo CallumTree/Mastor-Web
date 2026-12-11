@@ -1,7 +1,24 @@
 import { Sheet } from '../components/Ui'
+import { RELEASE, recentErrors, syncSummary } from '../lib/report'
 
-/** The support inbox, once there is one (launch route: "Pick the support address"). Empty: the line isn't shown. */
-export const SUPPORT_EMAIL = ''
+/** Mastor's own support inbox, set at build time (VITE_SUPPORT_EMAIL) once the mailbox exists. Empty: the support line isn't shown. */
+export const SUPPORT_EMAIL: string = String(import.meta.env?.VITE_SUPPORT_EMAIL ?? '').trim()
+
+/** A ready-to-send email: what Mastor version, how sync stands, and the last few errors, so there's something to go on. */
+function reportLink(): string {
+  const { pending, lastSync } = syncSummary()
+  const errs = recentErrors()
+  const body = [
+    'What happened (a line or two):', '', '',
+    '---- details, please leave in ----',
+    `Mastor version: ${RELEASE}`,
+    `Changes waiting to sync: ${pending}`,
+    `Last sync: ${lastSync}`,
+    errs.length ? 'Last errors:' : 'No errors seen this session.',
+    ...errs.map(e => `- ${new Date(e.at).toISOString()} ${e.message}`),
+  ].join('\n').slice(0, 1800)
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Mastor: a problem')}&body=${encodeURIComponent(body)}`
+}
 
 const MONTH: [string, string, string][] = [
   ['I', 'Start the job from the client’s pack', 'New job, then choose the files they sent: the schedule, works orders, PCI or surveys. Every line is read for you to check before anything is saved. No pack? Set it up by hand.'],
@@ -25,7 +42,12 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           ))}
         </ol>
         <div className="hint">Your data is yours: Settings → Backup saves everything to one file at any time. Take one each week and keep it somewhere safe.</div>
-        {SUPPORT_EMAIL && <div className="t-note">Stuck? Email <b className="mono">{SUPPORT_EMAIL}</b> and we’ll reply by the next working day.</div>}
+        {SUPPORT_EMAIL && (
+          <div className="t-note">
+            Stuck? Email <b className="mono">{SUPPORT_EMAIL}</b> and we’ll reply by the next working day.{' '}
+            <a className="linkish" href={reportLink()}>Report a problem</a>
+          </div>
+        )}
       </div>
     </Sheet>
   )

@@ -1,6 +1,13 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+
+// Which build is this? The git commit, so an error report says exactly what was running (VITE_RELEASE; 'dev' if unknown).
+const release = (() => {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7)
+  try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || 'dev' } catch { return 'dev' }
+})()
 
 // Two pages: the front page (index.html → src/landing) for people who haven't joined, and the app
 // (app.html → src/main.tsx) at /app. Vercel serves /app and /oauth/consent from app.html (vercel.json);
@@ -16,6 +23,7 @@ const appRoutes = (): Plugin => {
 // The service worker keeps the app itself on the phone, so it opens with no signal (the data is already
 // on the device in IndexedDB). New versions wait until you choose to reload — never mid-form.
 export default defineConfig({
+  define: { 'import.meta.env.VITE_RELEASE': JSON.stringify(release) },
   plugins: [
     react(),
     appRoutes(),

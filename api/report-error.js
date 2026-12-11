@@ -1,0 +1,54 @@
+/**
+ * /api/report-error: a break in the app, reported by the app, so it shows in Vercel's runtime errors.
+ * POST { message, stack, release, where } — signed-in only (Supabase says whose token it is), 8 KB at most,
+ * 20 a minute per person per instance. Writes one console.error line: { clientError: { message, stack, release, where, user } }.
+ * The user id is the only personal data; email addresses are stripped from the text. Never throws.
+ */
+import { SB_URL, SB_KEY } from './_guard.js'
+
+const MAX_BODY = 8 * 1024
+const MAX_STACK = 4 * 1024
+const PER_MINUTE = 20
+const hits = new Map()   // user id → times (ms) of recent reports, per instance
+
+const clean = (v, max) => String(v ?? '').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]').slice(0, max)
+
+async function whoIs(token) {
+  try {
+    const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_KEY, authorization: `Bearer ${token}` } })
+    if (!r.ok) return null
+    const id = String((await r.json().catch(() => ({})))?.id || '')
+    return id || null
+  } catch { return null }
+}
+
+export default async function handler(req, res) {
+  try {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' })
+    const header = String(req.headers?.authorization || '')
+    const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : ''
+    const user = token ? await whoIs(token) : null
+    if (!user) return res.status(401).json({ error: 'Sign in first' })
+
+    const b = req.body
+    const declared = Number(req.headers?.['content-length'])
+    let size = 0
+    try { size = typeof b === 'string' ? b.length : JSON.stringify(b ?? {}).length } catch { size = MAX_BODY + 1 }
+    if (declared > MAX_BODY || size > MAX_BODY) return res.status(413).json({ error: 'Too big' })
+    const body = typeof b === 'string' ? JSON.parse(b) : b
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return res.status(400).json({ error: 'Bad report' })
+
+    const now = Date.now()
+    const recent = (hits.get(user) || []).filter(t => now - t < 60_000)
+    if (recent.length >= PER_MINUTE) { hits.set(user, recent); return res.status(429).json({ error: 'Slow down' }) }
+    recent.push(now); hits.set(user, recent)
+    if (hits.size > 500) for (const [k, v] of hits) if (!v.some(t => now - t < 60_000)) hits.delete(k)
+
+    console.error(JSON.stringify({ clientError: {
+      message: clean(body.message, 500), stack: clean(body.stack, MAX_STACK), release: clean(body.release, 40), where: clean(body.where, 80), user,
+    } }))
+    return res.status(200).json({ ok: true })
+  } catch {
+    try { return res.status(400).json({ error: 'Bad report' }) } catch { return undefined }
+  }
+}
