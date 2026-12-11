@@ -32,6 +32,9 @@ export const MAX_BODY_CHARS = 4_400_000 // Vercel refuses request bodies over 4.
 /** What each kind of AI is called when a plan doesn't include it. */
 const FEATURE = { site: 'Reading site captures', vo: 'The VO ticket reader', ask: 'Clerk', ask_doc: 'Clerk', media: 'Voice and video through the Claude connector', pack: 'Reading the client’s pack', boq: 'Reading scanned schedules' }
 
+/** Kinds that must come back with a hold to settle. */
+const HELD = new Set(['site', 'pack', 'boq', 'vo', 'ask_doc', 'media'])
+
 const rpc = (fn, token, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
   method: 'POST', headers: { apikey: SB_KEY, authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}),
 })
@@ -51,6 +54,8 @@ export async function aiCheck(token, kind) {
     if (r.ok) {
       const d = await r.json().catch(() => ({}))
       const hold = Number(d?.hold)
+      // an allowance read with no hold means the database is the old one: refuse rather than read unmetered
+      if (HELD.has(kind) && (d?.hold == null || !Number.isFinite(hold))) return { ok: false, status: 503, error: 'AI is switched off until the database update is run.' }
       return { ok: true, company: d?.company ?? null, plan: d?.plan ?? null, lane: d?.lane ?? 'normal', hold: d?.hold != null && Number.isFinite(hold) ? hold : null }
     }
     e = await r.json().catch(() => ({}))
@@ -87,9 +92,9 @@ export async function guard(req, res, kind) {
   return c
 }
 
-/** A call to the database as the server (never as a user): both headers carry the secret key. */
+/** A call to the database as the server (never as a user). Supabase secret keys (sb_secret_…) aren't JWTs: they go on `apikey` only. */
 const asServer = (fn, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
-  method: 'POST', headers: { apikey: serverKey(), authorization: `Bearer ${serverKey()}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
+  method: 'POST', headers: { apikey: serverKey(), 'content-type': 'application/json' }, body: JSON.stringify(body),
 })
 const clean = n => (Number.isFinite(n) && n > 0 ? Math.min(n, 10000) : 0)
 
@@ -101,22 +106,24 @@ const clean = n => (Number.isFinite(n) && n > 0 ? Math.min(n, 10000) : 0)
 export async function settle(hold, model, credits, ref) {
   if (hold == null) return
   const cost = clean(credits)
+  let outcome = 'ok'
   try {
     if (!serverKey()) throw new Error('no server key')
     const r = await asServer('ai_settle', { p_hold: hold, p_model: String(model || ''), p_credits: cost, p_ref: ref ?? null })
-    if (!r.ok) console.warn('ai_settle', r.status, await r.text().catch(() => ''))
-  } catch (e) { console.warn('ai_settle', e?.message) }
-  console.info(JSON.stringify({ ai: { hold, model, credits: cost, ...(ref ? { ref } : {}) } }))
+    if (!r.ok) { outcome = `failed ${r.status}`; console.warn('ai_settle', r.status, await r.text().catch(() => '')) }
+  } catch (e) { outcome = `failed ${e?.message}`; console.warn('ai_settle', e?.message) }
+  console.info(JSON.stringify({ ai: { hold, model, credits: cost, ...(ref ? { ref } : {}), settle: outcome } }))
 }
 
 /** Writes a cost that has no hold (Clerk's everyday questions, the setup check) for a named firm. Never throws. */
 export async function record(company, kind, model, credits, ref) {
   const cost = clean(credits)
   if (!company || !cost) return
+  let outcome = 'ok'
   try {
     if (!serverKey()) throw new Error('no server key')
     const r = await asServer('ai_record', { p_company: company, p_kind: kind, p_model: String(model || ''), p_credits: cost, p_ref: ref ?? null })
-    if (!r.ok) console.warn('ai_record', r.status, await r.text().catch(() => ''))
-  } catch (e) { console.warn('ai_record', e?.message) }
-  console.info(JSON.stringify({ ai: { kind, model, credits: cost, ...(ref ? { ref } : {}) } }))
+    if (!r.ok) { outcome = `failed ${r.status}`; console.warn('ai_record', r.status, await r.text().catch(() => '')) }
+  } catch (e) { outcome = `failed ${e?.message}`; console.warn('ai_record', e?.message) }
+  console.info(JSON.stringify({ ai: { kind, model, credits: cost, ...(ref ? { ref } : {}), record: outcome } }))
 }

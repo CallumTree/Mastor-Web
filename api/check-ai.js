@@ -6,7 +6,7 @@
  *    which proves audio really goes through.
  * Nothing is checked for someone who isn't a signed-in member.
  */
-import { guard, anthropicKey, geminiKey, CLERK_MODEL, CLERK_DOC_MODEL } from './_guard.js'
+import { guard, record, anthropicKey, geminiKey, CLERK_MODEL, CLERK_DOC_MODEL } from './_guard.js'
 import { MODEL as PACK_MODEL } from './read-pack.js'
 import { CLAUDE_MODEL as SITE_MODEL, GEMINI_MODEL, transcribe } from './read-site.js'
 
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}`, { headers: { 'x-goog-api-key': g } })
     if (!r.ok) return { name: gname, ok: false, detail: r.status === 404 ? `Model “${GEMINI_MODEL}” not found — set GEMINI_MODEL in Vercel to the name shown in Google AI Studio.` : r.status === 400 || r.status === 403 ? 'The Gemini key was refused — check GEMINI_API_KEY in Vercel.' : `Google said: ${await reason(r)}` }
     // key and model are proven; the test clip proves audio — but a slow answer isn't a broken setup
-    const clip = await limit(gname, async () => { await transcribe(silentWav(), 'audio/wav', g); return { name: gname, ok: true, detail: `Key works; ${GEMINI_MODEL} transcribed a test clip.` } }, 'The test clip didn’t go through')
+    const clip = await limit(gname, async () => { const t = await transcribe(silentWav(), 'audio/wav', g); await record(ok.company, 'check', GEMINI_MODEL, t.credits); return { name: gname, ok: true, detail: `Key works; ${GEMINI_MODEL} transcribed a test clip.` } }, 'The test clip didn’t go through')
     if (/^Took too long/.test(clip.detail)) return { name: gname, ok: true, detail: `Key and model ${GEMINI_MODEL} work, but Gemini was slow to transcribe the test clip just now (over 20 seconds). Voice notes will still be read — just slower. Check again later to confirm.` }
     return clip
   }, 'Couldn’t reach Google from the server', limitMs() * 2.25))   // lookup + test clip

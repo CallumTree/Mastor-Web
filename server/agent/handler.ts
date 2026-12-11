@@ -139,8 +139,8 @@ export default async function handler(req: Req, res: Res) {
 
   const ctx = token ? await signIn(token).catch(() => null) : null
   if (!ctx) return res.status(401).json({ error: 'Sign in to Mastor to use Clerk.' })
-  // a new question counts once against the company's daily AI limit; answering a card doesn't
-  if (!body.decision && !(await guard(req, res, 'ask'))) return
+  // every turn, a card answered too, is checked against the plan and counts against the daily question limit
+  if (!(await guard(req, res, 'ask'))) return
 
   res.status(200)
   res.setHeader('content-type', 'application/x-ndjson; charset=utf-8')

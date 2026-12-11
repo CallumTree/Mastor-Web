@@ -63,7 +63,7 @@ check = { status: 500, body: { message: 'boom' } }
 r = await call(boq, doc, 'tok')
 ok(r.status === 503 && aiCalls === n, 'the database failing: refused too')
 
-check = { status: 200, body: { company: 'c1', plan: 'pilot', lane: 'normal', hold: 12 } }
+check = { status: 200, body: { company: 'c1', plan: 'pilot', lane: 'normal', hold: null } }
 n = aiCalls
 r = await call(boq, { kind: 'pdf', data: 'x'.repeat(4_500_000) }, 'tok')
 ok(r.status === 413 && aiCalls === n, 'oversized upload: refused')
@@ -71,7 +71,7 @@ r = await call(boq, {}, 'tok')
 ok(r.status === 400 && aiCalls === n, 'empty request: refused without counting a read')
 
 const c = await aiCheck('tok', 'collect')
-ok(c.ok && c.company === 'c1' && c.hold === 12, 'aiCheck answers with the firm, for collecting a read')
+ok(c.ok && c.company === 'c1' && c.hold === null, 'aiCheck answers with the firm, for collecting a read')
 
 console.log(`\n${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

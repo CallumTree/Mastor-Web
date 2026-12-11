@@ -2,6 +2,7 @@
 // never the user's sign-in. No reservation, no AI; no server key, no AI. Whatever happens after the hold, it is settled.
 import boq from '../api/parse-boq.js'
 import vo from '../api/parse-vo.js'
+import pack from '../api/read-pack.js'
 import read from '../api/read-site.js'
 import { aiCheck, guard, settle, record } from '../api/_guard.js'
 import { siteMedia } from '../server/mcp/media'
@@ -78,7 +79,7 @@ let r = await call(boq, doc)
 ok(r.status === 200 && checkAuth === 'Bearer usertok', 'the check runs as the signed-in user')
 // 10,000 in + 2,000 out on Sonnet = 3.2 credits
 ok(settles.length === 1 && settles[0].body.p_hold === 77 && Math.abs(settles[0].body.p_credits - 3.2) < 0.001 && settles[0].body.p_model === 'claude-sonnet-5', 'a good read settles its hold at the real cost')
-ok(settles[0].headers.apikey === 'sb_secret_test' && settles[0].headers.authorization === 'Bearer sb_secret_test' && !JSON.stringify(settles[0].headers).includes('usertok'), 'settle uses the server key, never the user’s token')
+ok(settles[0].headers.apikey === 'sb_secret_test' && settles[0].headers.authorization === undefined && !JSON.stringify(settles[0].headers).includes('usertok'), 'settle sends the server key on apikey only (a secret key isn’t a JWT), never the user’s token')
 ok(settles[0].body.p_ref == null, 'a one-shot read settles with no ref')
 
 // ---- every failure settles at 0
@@ -91,6 +92,29 @@ ok(r.status === 502 && settles.length === 1 && settles[0].body.p_credits === 0, 
 reset(); claude = { status: 200, body: { ...good(), content: [{ type: 'text', text: 'x' }], stop_reason: 'max_tokens' } }
 r = await call(boq, doc)
 ok(settles.length === 1 && settles[0].body.p_hold === 77, 'a read that came back cut short still settles its hold')
+claude = { status: 200, body: good() }
+
+// ---- an allowance read must come with a hold: the old database (no holds) runs nothing
+for (const kind of ['site', 'pack', 'boq', 'vo', 'ask_doc', 'media']) {
+  check = { status: 200, body: { company: 'c1', plan: 'pilot', lane: 'normal' } }
+  const x = await aiCheck('usertok', kind)
+  ok(!x.ok && x.status === 503 && /database update is run/.test(x.error), `${kind} with no hold: refused`)
+}
+check = { status: 200, body: { company: 'c1', plan: 'pilot', lane: 'normal' } }
+ok((await aiCheck('usertok', 'ask')).ok && (await aiCheck('usertok', 'collect')).ok, 'ask and collect need no hold')
+check = { status: 200, body: { company: 'c1', plan: 'pilot', lane: 'normal', hold: 77 } }
+
+// ---- unusable answers that used tokens are still paid for at their real usage
+for (const [why, reply] of [['a refusal', { ...good(), stop_reason: 'refusal', content: [] }], ['a cut-short answer', { ...good(), stop_reason: 'max_tokens' }], ['an answer that isn’t JSON', { ...good(), content: [{ type: 'text', text: 'not json' }] }]] as const) {
+  reset(); claude = { status: 200, body: reply }
+  const x = await call(pack, { docs: [{ name: 'pci.pdf', text: 'x'.repeat(100) }], scope: '' })
+  ok(x.status === 502 && settles.length === 1 && settles[0].body.p_hold === 77 && settles[0].body.p_credits > 0 && settles[0].body.p_ref == null, `read-pack, ${why}: settles at the tokens used`)
+}
+reset(); claude = { status: 200, body: { ...answer, stop_reason: 'refusal', content: [] } }
+process.env.SITE_READ_NOW = '1'
+r = await call(read, { companyId: 'c1', items: [{ key: 'M1', kind: 'voice', mediaId: 'v1', date: '2026-10-17' }], lines: [], vos: [] })
+delete process.env.SITE_READ_NOW
+ok(r.status === 502 && settles.length === 1 && Math.abs(settles[0].body.p_credits - 8.2) < 0.001, 'read-site at once, declined: real usage plus transcription')
 claude = { status: 200, body: good() }
 
 // ---- no hold (fair-use kinds): nothing to settle
@@ -135,7 +159,7 @@ ok(settles.length === 1 && settles[0].body.p_credits === 0 && settles[0].body.p_
 // a read the reader couldn't use is not charged for Claude
 reset2(); batchReq = { requests: [{ custom_id: 'site-c1_77_0' }] }; batchResult = { type: 'succeeded', message: { ...answer, stop_reason: 'refusal', content: [] } }
 r = await call(read, { collect: 'msgbatch_abc123' })
-ok(/declined/.test(r.json.error) && settles.length === 1 && settles[0].body.p_credits === 0 && settles[0].body.p_ref == null, 'a declined read settles at 0')
+ok(/declined/.test(r.json.error) && settles.length === 1 && Math.abs(settles[0].body.p_credits - 4) < 0.001 && settles[0].body.p_ref === 'msgbatch_abc123', 'a declined batch that ran is still paid for at its real usage, once per batch')
 // someone else's batch settles nothing
 reset2(); batchReq = { requests: [{ custom_id: 'site-c9_77_0' }] }; batchResult = { type: 'succeeded', message: answer }
 r = await call(read, { collect: 'msgbatch_abc123' })

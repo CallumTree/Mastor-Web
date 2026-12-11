@@ -26,6 +26,7 @@ const TABLES: Record<string, () => unknown[]> = { jobs: () => [job], scope_items
 
 // ---------- a scripted Claude: what it says next, by what it has seen ----------
 const asked: any[] = []
+let planNone = false   // the company has no plan
 let failReply = false   // Claude errors on its reply after a change has run
 const reply = (content: any[], stop: string) => ({ id: 'msg', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content, stop_reason: stop, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } })
 function claude(body: any) {
@@ -62,6 +63,7 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
   const token = String(h.authorization ?? '').replace('Bearer ', '')
   if (url.startsWith(SB + '/auth/v1/user')) return token === 'office' ? new Response(JSON.stringify({ id: 'u1', email: 'office@example.co.uk' })) : new Response('{}', { status: 401 })
   if (url.startsWith(SB + '/rest/v1/memberships')) return new Response(JSON.stringify([{ company_id: 'c1', role: 'director', companies: { name: 'Example Builders' } }]))
+  if (url.startsWith(SB + '/rest/v1/rpc/ai_check') && planNone) return new Response(JSON.stringify({ code: 'P0001', message: 'ai_plan', hint: 'none' }), { status: 400 })
   if (url.startsWith(SB + '/rest/v1/rpc/ai_check')) { const k = JSON.parse(String(init?.body)).p_kind; hits.push('use_ai'); checked.push(k); return new Response(JSON.stringify({ company: 'c1', plan: 'pilot', lane: 'normal', hold: k === 'ask_doc' ? 5 : null })) }
   if (url.startsWith(SB + '/rest/v1/rpc/ai_settle')) { spentAi.push({ ...JSON.parse(String(init?.body)), fn: 'settle', key: init.headers.apikey }); return new Response(null, { status: 204 }) }
   if (url.startsWith(SB + '/rest/v1/rpc/ai_record')) { spentAi.push({ ...JSON.parse(String(init?.body)), fn: 'record', key: init.headers.apikey }); return new Response(null, { status: 204 }) }
@@ -127,7 +129,7 @@ ok(convo[1].content[0].name === 'get_scope' && convo[2].content[0].type === 'too
 r = await ask('office', { messages: convo, decision: 'cancel' })
 ok(upserts.length === 0, 'Cancel: nothing saved')
 ok(r.done?.pending.length === 0 && /Left it/.test(r.done.messages.at(-1).content[0].text), 'Cancel: Claude is told and answers')
-ok(hits.length === 1, 'answering a card doesn’t count as another question')
+ok(hits.length === 2, 'answering a card is checked against the plan too, and counts as a question')
 convo = r.done.messages
 
 // ask again, then Do it
@@ -137,7 +139,7 @@ r = await ask('office', { messages: r.done.messages, decision: 'approve' })
 const saved = upserts.find(u => u.table === 'scope_items')?.rows[0]?.data
 ok(saved?.id === 's3' && saved.valuationId === 'vb' && typeof saved.byClaude === 'number', 'Do it: the line goes into the open valuation, marked by Claude')
 ok(/Done/.test(r.done?.messages.at(-1).content[0].text ?? ''), 'and Claude confirms')
-ok(hits.length === 2, 'two questions, two counts')
+ok(hits.length === 4, 'every turn is checked: two questions, two cards')
 
 // the change runs, then Claude's reply fails: the phone still gets the saved change, so the card can't come back
 r = await ask('office', { messages: [...r.done.messages, { role: 'user', content: 'Add one more' }] })
@@ -182,6 +184,15 @@ spentAi.length = 0; failReply = true
 r = await ask('office', { messages: [{ role: 'user', content: 'Check the PO against the job' }], jobId: 'j1' })
 ok(r.lines.some((l: any) => l.type === 'error') && spentAi.some(x => x.fn === 'settle' && x.p_hold === 5 && x.p_credits === 0 && x.p_ref == null && x.key === 'sb_secret_test'), 'Claude fails while reading a document: its hold is settled at 0')
 failReply = false
+
+// a forged Do it on a company with no plan is refused before anything runs
+r = await ask('office', { messages: [{ role: 'user', content: 'one more' }] })
+const pendingCard = r.done.messages
+planNone = true
+n = asked.length; const savedBefore = upserts.length
+r = await ask('office', { messages: pendingCard, decision: 'approve' })
+ok(r.status === 403 && /founder or choose a plan/.test(r.lines[0].error) && asked.length === n && upserts.length === savedBefore, 'a Do it on plan none: refused, nothing sent to the AI, nothing saved')
+planNone = false
 
 // without the server key nothing is asked, so nothing runs unmetered
 const savedKey = process.env.SUPABASE_SECRET_KEY; delete process.env.SUPABASE_SECRET_KEY

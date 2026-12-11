@@ -120,9 +120,8 @@ async function collect(req, res, id, key) {
     if (mine.result?.type !== 'succeeded') { await settle(hold, GEMINI_MODEL, heard); return res.status(200).json({ again: true }) }
     const m = mine.result.message
     const out = answer(m)
-    // a read that gave nothing usable costs only the transcription; one that did, the whole of it, once per batch
-    if (out.error) await settle(hold, GEMINI_MODEL, heard)
-    else await settle(hold, m.model, claudeCredits(m.model, m.usage, { batch: true }) + heard, id)
+    // a batch that ran is paid for whatever its answer, once per batch (its id is the ref)
+    await settle(hold, m.model, claudeCredits(m.model, m.usage, { batch: true }) + heard, id)
     return res.status(200).json(out)
   } catch {
     return res.status(502).json({ error: 'Could not reach the AI service. It’s tried again shortly.' })
@@ -194,10 +193,10 @@ export default async function handler(req, res) {
         body: JSON.stringify({ ...params, fallbacks: 'default' }),
       })
       const data = await r.json()
+      if (data?.usage) { model = data.model; claude = claudeCredits(data.model, data.usage) }   // whatever the answer, tokens used are paid for
       if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
       const out = answer(data)
       if (out.error) return res.status(502).json({ error: out.error })
-      if (data?.usage) { model = data.model; claude = claudeCredits(data.model, data.usage) }
       return res.status(200).json({ transcripts, suggestions: out.suggestions, failed })
     } catch {
       return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' })

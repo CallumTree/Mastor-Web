@@ -75,7 +75,7 @@ export default async function handler(req, res) {
   const c = await guard(req, res, 'pack')
   if (!c) return
 
-  let model = '', credits = 0   // the hold settles at what a good read cost, or 0
+  let model = '', credits = 0   // the hold settles at the tokens really used, or 0
   try {
     // send each document whole where possible; say which were cut rather than cutting silently
     const cut = []
@@ -99,13 +99,13 @@ export default async function handler(req, res) {
       }),
     })
     const data = await r.json()
+    if (data?.usage) { model = data.model; credits = claudeCredits(data.model, data.usage) }   // whatever the answer, tokens used are paid for
     if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
     if (data.stop_reason === 'refusal') return res.status(502).json({ error: 'The reader declined these documents. Add the facts to the job notes by hand.' })
     if (data.stop_reason === 'max_tokens') return res.status(502).json({ error: 'The documents gave more than the reader could return in one go. Try fewer documents at a time.' })
     const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('')
     let out
     try { out = JSON.parse(text) } catch { return res.status(502).json({ error: 'The reader’s answer couldn’t be read. Try again.' }) }
-    if (data?.usage) { model = data.model; credits = claudeCredits(data.model, data.usage) }
     return res.status(200).json({ facts: out.facts || [], extras: out.extras || [], client: out.client || null, cut })
   } catch {
     return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' })

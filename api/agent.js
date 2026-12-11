@@ -64074,6 +64074,7 @@ var CLERK_MODEL = process.env.ANTHROPIC_AGENT_MODEL || "claude-haiku-5-5";
 var CLERK_DOC_MODEL = process.env.ANTHROPIC_AGENT_DOC_MODEL || "claude-opus-5-5";
 var MAX_BODY_CHARS = 44e5;
 var FEATURE = { site: "Reading site captures", vo: "The VO ticket reader", ask: "Clerk", ask_doc: "Clerk", media: "Voice and video through the Claude connector", pack: "Reading the client\u2019s pack", boq: "Reading scanned schedules" };
+var HELD = /* @__PURE__ */ new Set(["site", "pack", "boq", "vo", "ask_doc", "media"]);
 var rpc = (fn, token, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
   method: "POST",
   headers: { apikey: SB_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -64089,6 +64090,7 @@ async function aiCheck(token, kind) {
     if (r.ok) {
       const d = await r.json().catch(() => ({}));
       const hold = Number(d?.hold);
+      if (HELD.has(kind) && (d?.hold == null || !Number.isFinite(hold))) return { ok: false, status: 503, error: "AI is switched off until the database update is run." };
       return { ok: true, company: d?.company ?? null, plan: d?.plan ?? null, lane: d?.lane ?? "normal", hold: d?.hold != null && Number.isFinite(hold) ? hold : null };
     }
     e = await r.json().catch(() => ({}));
@@ -64134,33 +64136,43 @@ async function guard(req, res, kind) {
 }
 var asServer = (fn, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
   method: "POST",
-  headers: { apikey: serverKey(), authorization: `Bearer ${serverKey()}`, "content-type": "application/json" },
+  headers: { apikey: serverKey(), "content-type": "application/json" },
   body: JSON.stringify(body)
 });
 var clean = (n) => Number.isFinite(n) && n > 0 ? Math.min(n, 1e4) : 0;
 async function settle2(hold, model, credits, ref) {
   if (hold == null) return;
   const cost = clean(credits);
+  let outcome = "ok";
   try {
     if (!serverKey()) throw new Error("no server key");
     const r = await asServer("ai_settle", { p_hold: hold, p_model: String(model || ""), p_credits: cost, p_ref: ref ?? null });
-    if (!r.ok) console.warn("ai_settle", r.status, await r.text().catch(() => ""));
+    if (!r.ok) {
+      outcome = `failed ${r.status}`;
+      console.warn("ai_settle", r.status, await r.text().catch(() => ""));
+    }
   } catch (e) {
+    outcome = `failed ${e?.message}`;
     console.warn("ai_settle", e?.message);
   }
-  console.info(JSON.stringify({ ai: { hold, model, credits: cost, ...ref ? { ref } : {} } }));
+  console.info(JSON.stringify({ ai: { hold, model, credits: cost, ...ref ? { ref } : {}, settle: outcome } }));
 }
 async function record2(company, kind, model, credits, ref) {
   const cost = clean(credits);
   if (!company || !cost) return;
+  let outcome = "ok";
   try {
     if (!serverKey()) throw new Error("no server key");
     const r = await asServer("ai_record", { p_company: company, p_kind: kind, p_model: String(model || ""), p_credits: cost, p_ref: ref ?? null });
-    if (!r.ok) console.warn("ai_record", r.status, await r.text().catch(() => ""));
+    if (!r.ok) {
+      outcome = `failed ${r.status}`;
+      console.warn("ai_record", r.status, await r.text().catch(() => ""));
+    }
   } catch (e) {
+    outcome = `failed ${e?.message}`;
     console.warn("ai_record", e?.message);
   }
-  console.info(JSON.stringify({ ai: { kind, model, credits: cost, ...ref ? { ref } : {} } }));
+  console.info(JSON.stringify({ ai: { kind, model, credits: cost, ...ref ? { ref } : {}, record: outcome } }));
 }
 
 // server/mcp/data.ts
@@ -67645,7 +67657,7 @@ async function handler(req, res) {
   if (!serverKey()) return res.status(503).json({ error: "AI is switched off until setup is finished." });
   const ctx = token ? await signIn(token).catch(() => null) : null;
   if (!ctx) return res.status(401).json({ error: "Sign in to Mastor to use Clerk." });
-  if (!body.decision && !await guard(req, res, "ask")) return;
+  if (!await guard(req, res, "ask")) return;
   res.status(200);
   res.setHeader("content-type", "application/x-ndjson; charset=utf-8");
   res.setHeader("cache-control", "no-store");

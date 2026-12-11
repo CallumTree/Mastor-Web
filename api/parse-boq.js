@@ -75,7 +75,7 @@ export default async function handler(req, res) {
   const c = await guard(req, res, 'boq')
   if (!c) return
 
-  let model = '', credits = 0   // the hold settles at what a good read cost, or 0
+  let model = '', credits = 0   // the hold settles at the tokens really used, or 0
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -83,8 +83,8 @@ export default async function handler(req, res) {
       body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5', max_tokens: 32000, messages: [{ role: 'user', content }] }),
     })
     const data = await r.json()
-    if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
     if (data?.usage) { model = data.model; credits = claudeCredits(data.model, data.usage) }
+    if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
     const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n')
     const truncated = data.stop_reason === 'max_tokens'
     return res.status(200).json({ text, truncated })

@@ -150,7 +150,7 @@ ok(r.json.again === true, 'a read that expired: read the captures again')
 batch = { status: 'ended', result: { type: 'succeeded', message: { ...answer, stop_reason: 'refusal', content: [] } } }
 r = await call({ collect: 'msgbatch_abc123' })
 ok(/declined/.test(r.json.error) && !r.json.again, 'a declined read is said once, not tried again and again')
-firm = { company: 'c1', plan: 'jupiter', lane: 'economy' }
+firm = { company: 'c1', plan: 'jupiter', lane: 'economy', hold: 41 }
 r = await call(req)
 ok(batchReq.requests[0].params.output_config.effort === 'medium', 'Jupiter’s economy lane, past the allowance: read more lightly')
 firm = { company: 'c1', plan: 'pilot', lane: 'normal' }
