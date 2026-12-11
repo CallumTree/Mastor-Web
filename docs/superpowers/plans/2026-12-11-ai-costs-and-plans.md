@@ -45,7 +45,7 @@
   - `isAdmin(token: string): Promise<boolean>` in `api/_admin.js`, using env `ADMIN_EMAILS`.
   - `scoreSite(expected: Expected[], suggestions: Suggestion[]): { falseCompletes: number; found: number; expected: number }`, exported from `api/cost-test.js` for the test.
   - `POST /api/cost-test` with body `{ docs?: { kind: 'pack'|'boq'|'vo'; name: string; base64: string }[], models: string[] }` returns `{ rows: { job: string; model: string; inTokens: number; outTokens: number; pence: number; score?: {...} }[] }`. It refuses with 404 unless `COST_TEST=1`, and with 403 unless admin.
-- `site.json`: 8 captures `{ key, transcript, expected: { complete: string[]; vo: number; mustNotComplete: string[] } }` against a scope list of 12 College Park-style lines (generic "No. 3", "No. 5"; no real names).
+- `site.json`: 8 captures `{ key, transcript, expected: { complete: string[]; vo: number; mustNotComplete: string[] } }` against a scope list of 12 council-style lines (generic "No. 3", "No. 5"; no real names).
   - The cases: 2 clear completes, 1 clear VO (rotten joists under bath), "half done" (must not complete), "should be done tomorrow" (must not), a two-house mention without a house number (must not complete), a note-only delay, and a mixed complete + VO.
 - Site reads are built with the same `SYSTEM` and `SCHEMA` as `api/read-site.js` (export them from there; don't copy). They run synchronously, and cost is reported at batch price via `claudeCredits(model, usage, { batch: true })`. Docs are read with each reader's existing prompt (export `PROMPT` from `read-pack.js`, `parse-boq.js` and `parse-vo.js`).
 - Clerk and transcription costs are computed, not run:
@@ -58,7 +58,7 @@
 - [ ] **Step 4:** Run the test and `npm test`. Expected: PASS.
 - [ ] **Step 5:** `sh ship.sh "Piece 1.1: admin gate and AI cost test"`.
 
-**Callum then:** add `COST_TEST=1`, `ADMIN_EMAILS` and the Supabase secret key to Vercel. Open `/app?costtest=1`, attach the College Park pack, Full Spec Sheet and VO11284, run, and press Copy results. Then remove `COST_TEST`.
+**Callum then:** add `COST_TEST=1`, `ADMIN_EMAILS` and the Supabase secret key to Vercel. Open `/app?costtest=1`, attach a job pack, a spec/BoQ and a VO document, run, and press Copy results. Then remove `COST_TEST`.
 
 ### Task 2: Schema v9 — plan `none`, founder codes, holds, one company per person
 
@@ -151,7 +151,7 @@
 
 **Interfaces:**
 - `POST /api/report-error` with `{ message, stack, release, where }` (signed-in only, ≤ 8 KB, at most 20 a minute per instance) writes `console.error(JSON.stringify({ clientError: … }))`, which shows in Vercel runtime errors. It sends no personal data beyond the user id. The release comes from `import.meta.env.VITE_RELEASE` (set by the build from the git SHA).
-- `SUPPORT_EMAIL` comes from Callum. Until he gives it, use `info@treeandsons.co.uk`. He can change it, but it is never blank.
+- `SUPPORT_EMAIL` comes from Callum. It must be a Mastor address (e.g. support@ on the Mastor domain). Until Callum gives one, the Help row stays hidden. Never any other business's address.
 
 - [ ] **Step 1:** Write failing tests:
   - a thrown render error posts to `/api/report-error` with the release;
@@ -180,5 +180,5 @@
 
 **Callum then:**
 - Run the v9 SQL in Supabase.
-- Move Tree & Sons (and any named firms) to `pilot` from the admin page.
+- Move your own test company (and any founder firms) to `pilot` from the admin page.
 - Set monthly spend limits in the Anthropic and Gemini consoles to (number of firms × cap) + 20%.

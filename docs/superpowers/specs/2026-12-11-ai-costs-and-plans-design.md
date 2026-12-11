@@ -30,7 +30,7 @@ Billing/Stripe (piece 4); roles enforced in the database (piece 5); sync and inv
 ### 1. Cost test (first; everything else depends on it)
 - **Runner:** an owner-only, switched-off-by-default API route `api/cost-test.js`. It runs only when Vercel env `COST_TEST=1`, so it uses the keys already in Vercel and no key leaves Vercel. It is triggered from a hidden Settings row (`?costtest=1`) visible only to the company owner. It writes nothing to company records. Each run's results are stored as JSON in a `cost_tests` table, readable by the owner, and shown as a table in the app.
 - **Fixtures (committed under `tests/cost-fixtures/`):**
-  - College Park pack (CAP00290 PDF) for the pack read.
+  - a real council job pack (PDF, uploaded at run time) for the pack read.
   - Full Spec Sheet PDF for the BoQ read.
   - VO11284.pdf for the VO read.
   - 8 site captures, each a short written transcript in Callum's voice plus 0–2 photos: complete lines, a clear VO (rotten joists), "half done" (must NOT complete), a two-house ambiguity (must not guess), a note-only event.
@@ -56,7 +56,7 @@ Billing/Stripe (piece 4); roles enforced in the database (piece 5); sync and inv
 ### 4. Close the open door
 - New companies get plan `none`: everything works except AI, with a plain line: "AI reading switches on when you join as a founder or choose a plan."
 - **Founder codes:** Callum makes codes in a simple owner-only list (code, firm name, used by, date). Entering a valid unused code once moves that company to `pilot` with the pilot cap from section 2. Codes are single-use and case-insensitive.
-- Tree & Sons' own company is moved to `pilot` by a one-line SQL Callum runs, given in the plan.
+- Callum's own test company is moved to `pilot` from the admin page.
 - `create_company` can be called once per user, not repeatedly.
 
 ### 5. Know when it breaks
@@ -66,8 +66,8 @@ Billing/Stripe (piece 4); roles enforced in the database (piece 5); sync and inv
 ## Decisions from the builder check (Claude's calls unless marked)
 - **Admin, not "owner":** every sign-up owns its own company, so "owner-only" would let anyone run tests or make codes. Cost test, founder codes and setting a plan by hand are restricted to an **admin allowlist** (Vercel env `ADMIN_EMAILS`, Callum's email), checked on the server.
 - **Opus fallback is out of this piece.** The test compares Sonnet and Opus. The decision is a plain switch of `ANTHROPIC_SITE_MODEL`. A fallback flow is only designed later, if the test shows Sonnet is borderline.
-- **Fixtures:** Claude drafts the 8 site transcripts and expected answers against College Park's real scope lines, and Callum approves them. Client documents (packs, spec, VO PDFs) are **not committed** to the repo, because they contain tenants' addresses. The admin uploads them at run time and they are deleted after the run. Clerk cost is worked out from Haiku and Opus rates × typical question size, not run.
-- **Pilot cap = Minerva's cap**, because founders become Minerva firms. **Existing companies:** before the switch, the plan lists every company with its sign-up date and AI use. Tree & Sons and any firm Callum names stay on `pilot`; the rest go to `none`.
+- **Fixtures:** Claude drafts the 8 site transcripts and expected answers against a realistic council kitchen/bathroom scope (fictional houses), and Callum approves them. Client documents (packs, spec, VO PDFs) are **not committed** to the repo, because they contain tenants' addresses. The admin uploads them at run time and they are deleted after the run. Clerk cost is worked out from Haiku and Opus rates × typical question size, not run.
+- **Pilot cap = Minerva's cap**, because founders become Minerva firms. **Existing companies:** before the switch, the plan lists every company with its sign-up date and AI use. Callum's own company and any firm he names stay on `pilot`; the rest go to `none`.
 - **Paying before Stripe:** the admin page can set a company's plan by hand until piece 4.
 - **What each plan includes (Callum, 11 Dec: "build" on Claude's recommendation B):** both Mercury and Minerva get every AI job, including site capture and Clerk. Mercury differs by a smaller money cap and fewer seats. The count-based Mercury reads (`monthly_reads`) are retired, leaving one money-cap mechanism.
 
@@ -75,7 +75,7 @@ Billing/Stripe (piece 4); roles enforced in the database (piece 5); sync and inv
 1. Set monthly spend limits in the Anthropic console and the Google AI (Gemini) console. The figure comes from the cost-test table.
 2. Add `COST_TEST=1` in Vercel for the test, then remove it.
 3. Confirm the expected answers for the 8 site-capture fixtures (5 minutes).
-4. Run two SQL snippets in Supabase (schema update; move Tree & Sons to pilot).
+4. Run two SQL snippets in Supabase (schema update; then move his test company to pilot from the admin page).
 5. Choose the support email address.
 
 ## Left to the builder
