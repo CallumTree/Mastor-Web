@@ -3,7 +3,7 @@ import { authHeader } from '../lib/supabase'
 
 type Kind = 'pack' | 'boq' | 'vo'
 interface Doc { kind: Kind; name: string; base64: string }
-interface Row { job: string; model: string; inTokens: number; outTokens: number; pence: number; score?: { falseCompletes: number; found: number; expected: number }; error?: string }
+interface Row { job: string; model: string; inTokens: number; outTokens: number; pence: number; score?: { falseCompletes: number; found: number; expected: number }; note?: string; error?: string }
 
 const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5']
 const KINDS: { kind: Kind; label: string }[] = [{ kind: 'pack', label: 'Client pack' }, { kind: 'boq', label: 'Full spec sheet' }, { kind: 'vo', label: 'VO ticket' }]
@@ -60,8 +60,9 @@ export function CostTest() {
         <table className="mono" aria-label="Cost test results"><thead><tr><th>Job</th><th>Model</th><th>In</th><th>Out</th><th>Cost</th><th>Read</th></tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>
             <td>{r.job}</td><td>{r.model.replace('claude-', '')}</td><td>{r.inTokens}</td><td>{r.outTokens}</td><td>{r.pence.toFixed(2)}p</td>
-            <td>{r.error ?? (r.score ? `${r.score.found}/${r.score.expected} found, ${r.score.falseCompletes} false` : '')}</td>
+            <td>{r.error ?? ((r.score ? `${r.score.found}/${r.score.expected} found, ${r.score.falseCompletes} false` : '') + (r.note ? ` (${r.note})` : ''))}</td>
           </tr>)}</tbody></table>
+        <div className="hint">Pack read uses the PDF directly; production sends extracted text, so real pack costs may be a little lower.</div>
         <button className="btn btn-secondary" onClick={copy}>Copy results</button>
       </>}
     </>

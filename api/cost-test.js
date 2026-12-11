@@ -2,7 +2,7 @@
  * POST /api/cost-test — admin-only, switched off unless Vercel env COST_TEST=1. Measures what each AI job really costs on each
  * model, and how well each reads site captures, so plan prices and caps are set from real numbers.
  * Body: { docs?: [{ kind: 'pack'|'boq'|'vo', name, base64 }], models: ['claude-opus-5-5', 'claude-sonnet-5-5'] }
- * Returns: { rows: [{ job, model, inTokens, outTokens, pence, score?, error? }] }
+ * Returns: { rows: [{ job, model, inTokens, outTokens, pence, score?, note?, error? }] }
  *  - site: the committed fixture's 8 captures read in one go, as read-site reads a day. Run at once here, but costed at batch price
  *    (production uses batch). Scored against the expected answers.
  *  - pack / boq / vo: each uploaded PDF read with that reader's own prompt, at full price. Nothing is stored.
@@ -16,7 +16,7 @@ import { SYSTEM as SITE_SYSTEM, SCHEMA as SITE_SCHEMA, GEMINI_MODEL, captureHead
 import { PROMPT as PACK_PROMPT, SCHEMA as PACK_SCHEMA } from './read-pack.js'
 import { PROMPT as BOQ_PROMPT } from './parse-boq.js'
 import { PROMPT as VO_PROMPT } from './parse-vo.js'
-import fixture from '../tests/cost-fixtures/site.json' with { type: 'json' }
+import fixture from './_site-fixture.js'
 
 export const config = { maxDuration: 300 }
 
@@ -25,8 +25,9 @@ const ANTHROPIC = 'https://api.anthropic.com/v1/messages'
 const CLERK_IN = 3000, CLERK_OUT = 400, AUDIO_TOKENS_PER_SEC = 32, CLIP_SECONDS = 60
 
 /**
- * How well a site read did against the answers. A complete on a line that must not be completed is a false complete: the
- * costly error, because a person claims money on it. Notes are ignored. Repeats count once.
+ * How well a site read did against the answers. Any complete on a line that capture doesn't expect to be complete is a false
+ * complete (the costly error: a person claims money on it), whether or not the line was listed as must-not-complete. Notes are
+ * ignored. Repeats count once.
  * expected: [{ key (capture), complete: [line keys], vo: number, mustNotComplete: [line keys] }]
  * suggestions: [{ item (capture key), kind, lines }]
  */
@@ -36,7 +37,7 @@ export function scoreSite(expected, suggestions) {
     total += e.complete.length + e.vo
     const mine = (suggestions || []).filter(s => s.item === e.key)
     const done = new Set(mine.filter(s => s.kind === 'complete').flatMap(s => s.lines || []))
-    falseCompletes += e.mustNotComplete.filter(l => done.has(l)).length
+    falseCompletes += [...done].filter(l => !e.complete.includes(l)).length
     found += e.complete.filter(l => done.has(l)).length
     found += Math.min(e.vo, mine.filter(s => s.kind === 'vo').length)
   }
@@ -46,11 +47,21 @@ export function scoreSite(expected, suggestions) {
 const usage = u => ({ inTokens: (u?.input_tokens || 0) + (u?.cache_creation_input_tokens || 0) + (u?.cache_read_input_tokens || 0), outTokens: u?.output_tokens || 0 })
 const text = m => (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('')
 
-async function messages(key, params) {
-  const r = await fetch(ANTHROPIC, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(params) })
+const TIMEOUT_MS = 240_000
+async function post(key, params) {
+  const r = await fetch(ANTHROPIC, { method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(params) })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(d?.error?.message || `AI request failed (${r.status})`)
   return d
+}
+/** One call. A model that refuses the effort setting is retried once without it, and the row says so. */
+async function messages(key, params) {
+  try { return { data: await post(key, params) } } catch (e) {
+    if (e?.name === 'TimeoutError') throw new Error('Took longer than 4 minutes.')
+    if (!params.output_config?.effort || !/effort|output_config/i.test(String(e?.message))) throw e
+    const { effort, ...rest } = params.output_config
+    return { data: await post(key, { ...params, output_config: rest }), note: 'ran without effort' }
+  }
 }
 
 async function siteRow(key, model) {
@@ -59,11 +70,11 @@ async function siteRow(key, model) {
     ...fixture.captures.map((c, i) => ({ type: 'text', text: transcriptBlock(captures[i], c.transcript) })),
     scopeBlock(fixture.scope, []),
   ]
-  const m = await messages(key, { model, max_tokens: 16000, output_config: { effort: 'high', format: { type: 'json_schema', schema: SITE_SCHEMA } }, system: SITE_SYSTEM, messages: [{ role: 'user', content }] })
+  const { data: m, note } = await messages(key, { model, max_tokens: 16000, output_config: { effort: 'high', format: { type: 'json_schema', schema: SITE_SCHEMA } }, system: SITE_SYSTEM, messages: [{ role: 'user', content }] })
   let suggestions = [], error
   try { suggestions = JSON.parse(text(m)).suggestions || [] } catch { error = m.stop_reason === 'max_tokens' ? 'Ran out of room before finishing.' : 'The answer couldn’t be read.' }
   const expected = fixture.captures.map(c => ({ key: c.key, ...c.expected }))
-  return { job: 'site', model: m.model || model, ...usage(m.usage), pence: claudeCredits(m.model || model, m.usage, { batch: true }), score: scoreSite(expected, suggestions), ...(error ? { error } : {}) }
+  return { job: 'site', model: m.model || model, ...usage(m.usage), pence: claudeCredits(m.model || model, m.usage, { batch: true }), score: scoreSite(expected, suggestions), ...(note ? { note } : {}), ...(error ? { error } : {}) }
 }
 
 async function docRow(key, model, doc) {
@@ -78,8 +89,8 @@ async function docRow(key, model, doc) {
   } else {
     params = { model, max_tokens: 4000, messages: [{ role: 'user', content: [file, { type: 'text', text: VO_PROMPT }] }] }
   }
-  const m = await messages(key, params)
-  return { job: `${doc.kind}: ${doc.name}`, model: m.model || model, ...usage(m.usage), pence: claudeCredits(m.model || model, m.usage) }
+  const { data: m, note } = await messages(key, params)
+  return { job: `${doc.kind}: ${doc.name}`, model: m.model || model, ...usage(m.usage), pence: claudeCredits(m.model || model, m.usage), ...(note ? { note } : {}) }
 }
 
 export default async function handler(req, res) {
@@ -88,7 +99,8 @@ export default async function handler(req, res) {
   if (!(await isAdmin(bearer(req)))) return res.status(403).json({ error: 'Only Mastor’s admin can run the cost test.' })
   const key = anthropicKey()
   if (!key) return res.status(503).json({ error: 'AI is not set up yet — add ANTHROPIC_API_KEY in Vercel, then redeploy.' })
-  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body
+  let body
+  try { body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body } catch { return res.status(400).json({ error: 'That request couldn’t be read.' }) }
   if ((typeof req.body === 'string' ? req.body.length : JSON.stringify(req.body ?? '').length) > MAX_BODY_CHARS) return res.status(413).json({ error: 'Those files are too big together — attach smaller copies, or run them in two goes (under 3MB in all).' })
   const models = [...new Set(Array.isArray(body?.models) ? body.models.map(String) : [])]
   if (!models.length || models.some(m => !/^claude-[a-z0-9.-]+$/.test(m))) return res.status(400).json({ error: 'Choose at least one Claude model.' })

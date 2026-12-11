@@ -1,15 +1,16 @@
 // Admin gate and the AI cost test: scoring a site read, who may run it, and what a run reports.
-import fixture from './cost-fixtures/site.json'
+import fixture from '../api/_site-fixture.js'
 import { isAdmin } from '../api/_admin.js'
-import costTest, { scoreSite, type Expected } from '../api/cost-test.js'
+import costTest, { scoreSite } from '../api/cost-test.js'
 let pass = 0, fail = 0
 const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m) }
 
 // ---- scoreSite
-const exp: Expected[] = [
+const exp = [
   { key: 'M1', complete: ['L1'], vo: 0, mustNotComplete: [] },
   { key: 'M3', complete: [], vo: 1, mustNotComplete: [] },
   { key: 'M4', complete: [], vo: 0, mustNotComplete: ['L2'] },
+  { key: 'M7', complete: [], vo: 0, mustNotComplete: [] },
 ]
 const sug = (item: string, kind: string, lines: string[] = []) => ({ item, kind, lines })
 let s = scoreSite(exp, [sug('M1', 'complete', ['L1']), sug('M3', 'vo'), sug('M4', 'note')])
@@ -20,12 +21,17 @@ s = scoreSite(exp, [sug('M1', 'complete', ['L1']), sug('M1', 'complete', ['L1'])
 ok(s.found === 2, 'repeating a suggestion does not count twice')
 s = scoreSite(exp, [sug('M1', 'note'), sug('M3', 'note'), sug('M4', 'note')])
 ok(s.falseCompletes === 0 && s.found === 0, 'notes are ignored')
+s = scoreSite(exp, [sug('M7', 'complete', ['L5'])])
+ok(s.falseCompletes === 1, 'a complete on a note-only capture is a false complete')
+s = scoreSite(exp, [sug('M1', 'complete', ['L1', 'L9'])])
+ok(s.falseCompletes === 1 && s.found === 1, 'an extra line completed beyond the expected ones is a false complete')
 s = scoreSite(exp, [])
 ok(s.falseCompletes === 0 && s.found === 0 && s.expected === 2, 'nothing suggested: nothing found, nothing false')
 
 // ---- the fixture
 const f = fixture as any
-ok(f.captures.length === 8 && f.scope.length === 12, '8 captures against 12 scope lines')
+ok(f.captures.length === 8 && f.scope.length === 13, '8 captures against 13 scope lines')
+ok(f.scope[10].text.replace('No. 5', '') === f.scope[12].text.replace('No. 3', '') && f.captures[5].expected.mustNotComplete.join() === 'L11,L13', 'the two-house case: the same door in No. 3 and No. 5, neither may be completed')
 const keys = new Set(f.scope.map((l: any) => l.key))
 ok(f.captures.every((c: any) => [...c.expected.complete, ...c.expected.mustNotComplete].every((k: string) => keys.has(k))), 'every expected line is a real scope line')
 ok(f.captures.filter((c: any) => c.expected.mustNotComplete.length).length === 3, 'three must-not-complete cases: half done, tomorrow, two houses')
@@ -95,6 +101,18 @@ const sr = sent.find(b => b.model === 'claude-opus-5-5')
 ok(sr.output_config.effort === 'high' && sr.output_config.format.type === 'json_schema' && /M1/.test(JSON.stringify(sr.messages)) && /L1 \| Strip out/.test(JSON.stringify(sr.messages)), 'site read uses read-site’s request shape, capture keys and line keys')
 ok(rows.some(x => x.job === 'clerk' && x.inTokens === 3000 && x.outTokens === 400) && rows.some(x => x.job === 'transcription' && x.inTokens === 1920), 'Clerk and transcription are computed, not run')
 ok(sent.length === 2, 'only the two site reads hit the AI when no documents are attached')
+// a model that refuses the effort setting is retried without it
+globalThis.fetch = (async (url: any, init: any) => {
+  if (String(url).endsWith('/auth/v1/user')) return new Response(JSON.stringify({ email: 'boss@example.com' }))
+  const b = JSON.parse(init.body)
+  if (b.output_config.effort) return new Response(JSON.stringify({ error: { message: 'output_config.effort is not supported for this model' } }), { status: 400 })
+  return new Response(JSON.stringify({ model: b.model, stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 100 }, content: [{ type: 'text', text: '{"suggestions":[]}' }] }))
+}) as any
+const nr = await call('POST', 'tok', { models: ['claude-sonnet-5-5'] })
+const sr2 = nr.out.rows.find((x: any) => x.job === 'site')
+ok(sr2.note === 'ran without effort' && sr2.inTokens === 1000 && !sr2.error, 'effort refused: retried without it, row says so')
+globalThis.fetch = (async () => new Response(JSON.stringify({ email: 'boss@example.com' }))) as any
+ok((await call('POST', 'tok', '{not json')).status === 400, 'a body that isn’t JSON: 400')
 const bad = await call('POST', 'tok', { models: ['gpt-4'] })
 ok(bad.status === 400, 'only Claude models are accepted')
 globalThis.fetch = realFetch
