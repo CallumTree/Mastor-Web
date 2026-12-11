@@ -13,7 +13,7 @@ import { TradeList, TradeMark } from '../components/Trade'
 import { IconChevron, IconScope } from '../components/Icons'
 import { figs } from '../components/Figs'
 
-type Stage = { s: 'pick' } | { s: 'reading'; name: string; of: number } | { s: 'review'; boq: PackResult } | { s: 'error'; msg: string }
+type Stage = { s: 'pick' } | { s: 'reading'; name: string; of: number } | { s: 'review'; boq: PackResult } | { s: 'error'; msg: string; code?: string }
 export type ImportPack = (lines: ParsedLine[], pack: PackResult) => void
 
 export function BoqImport({ job, existing, books = [], onImport, onClose }: {
@@ -24,7 +24,7 @@ export function BoqImport({ job, existing, books = [], onImport, onClose }: {
   const pick = async (files: File[]) => {
     setStage({ s: 'reading', name: files[0].name, of: files.length })
     try { setStage({ s: 'review', boq: await readPackFiles(files, name => setStage({ s: 'reading', name, of: files.length })) }) }
-    catch (e) { setStage({ s: 'error', msg: (e as Error).message }) }
+    catch (e) { setStage({ s: 'error', msg: (e as Error).message, code: (e as { code?: string }).code }) }
   }
 
   if (stage.s === 'review') return <Review job={job} books={books} existing={existing} boq={stage.boq} onImport={onImport} onBack={() => setStage({ s: 'pick' })} onClose={onClose} />
@@ -41,7 +41,7 @@ export function BoqImport({ job, existing, books = [], onImport, onClose }: {
           </div>
         ) : (
           <>
-            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} /></div>}
+            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} code={stage.code} /></div>}
             <div className="muted t-note">
               Pick everything the client sent: schedule of works, BoQ or scope, works orders, PCI, surveys, in Excel, CSV, PDF or Word, laid out however the client lays them out. Schedules and works orders are read exactly and checked against each other; everything else is kept with the job’s documents. Nothing is added until you confirm.
             </div>
@@ -223,7 +223,7 @@ const cite = (s: Source) => `${s.document.replace(/^[0-9a-f]{8}-/, '').replace(/
 
 /** What the PCI and surveys say: facts for the job notes, and work they call for that the scope doesn't have. Ticked = saved. */
 function FromDocuments({ f, onChange }: { f: PackFacts; onChange: (f: PackFacts) => void }) {
-  if (f.error) return <><Plate kind="wait">Site facts not read: {f.error}</Plate><FounderCodeLink message={f.error} /></>
+  if (f.error) return <><Plate kind="wait">Site facts not read: {f.error}</Plate><FounderCodeLink message={f.error} code={f.code} /></>
   if (!f.facts.length && !f.extras.length) return <div className="muted t-note">The other documents were read; nothing in them needs adding to the job.</div>
   const unverified = [...f.facts, ...f.extras].filter(x => !x.verified).length
   const row = (x: PackFacts['facts'][number] | PackFacts['extras'][number], toggle: () => void, head: string, extra?: string) => (

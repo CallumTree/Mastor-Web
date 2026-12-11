@@ -20,6 +20,7 @@ export const anthropicKey = () => envKey('ANTHROPIC_API_KEY')
 export const geminiKey = () => envKey('GEMINI_API_KEY')
 /** Supabase's server ("secret") key: the only thing that may settle or record AI costs. Never sent to a browser. */
 export const serverKey = () => envKey('SUPABASE_SECRET_KEY')
+import { NO_PLAN_CODE, NO_PLAN_LINE } from './_noplan.js'
 export const OFF = 'AI is switched off until setup is finished.'
 
 /** Clerk's models: everyday questions on the fast, low-cost one; once a conversation opens a document
@@ -66,7 +67,7 @@ export async function aiCheck(token, kind) {
   if (r.status === 401 || /jwt|not signed in/i.test(msg)) return { ok: false, status: 401, error: 'Your sign-in has expired — sign in again and retry.' }
   if (/no company/.test(msg)) return { ok: false, status: 403, error: 'Set up or join a company before reading documents.' }
   if (/ai_plan/.test(msg)) {
-    if (e?.hint === 'none') return { ok: false, status: 403, error: 'AI reading switches on when you join as a founder or choose a plan. Everything else works as normal.' }
+    if (e?.hint === 'none') return { ok: false, status: 403, error: NO_PLAN_LINE, code: NO_PLAN_CODE }
     return { ok: false, status: 403, error: `${FEATURE[kind] ?? 'This'} isn’t on your plan. It comes with Minerva and Jupiter.` }
   }
   if (/ai_month_reads/.test(msg)) return { ok: false, status: 429, error: `Your company has used this month’s ${hint || ''} document reads. They start again on the 1st, or enter the lines by hand.`.replace('  ', ' ') }
@@ -88,7 +89,7 @@ export async function guard(req, res, kind) {
   const size = typeof req.body === 'string' ? req.body.length : JSON.stringify(req.body ?? '').length
   if (size > MAX_BODY_CHARS) { res.status(413).json({ error: 'That file is too big to read — try a smaller copy (under 3MB).' }); return false }
   const c = await aiCheck(token, kind)
-  if (!c.ok) { res.status(c.status).json({ error: c.error }); return false }
+  if (!c.ok) { res.status(c.status).json({ error: c.error, ...(c.code ? { code: c.code } : {}) }); return false }
   return c
 }
 

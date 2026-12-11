@@ -10,7 +10,7 @@ import { Review } from './BoqImport'
 import { IconScope } from '../components/Icons'
 import { FounderCodeLink } from '../components/FounderCode'
 
-type Stage = { s: 'pick' } | { s: 'reading'; name: string; of: number } | { s: 'review'; pack: PackResult } | { s: 'error'; msg: string }
+type Stage = { s: 'pick' } | { s: 'reading'; name: string; of: number } | { s: 'review'; pack: PackResult } | { s: 'error'; msg: string; code?: string }
 
 /**
  * A new job starts from what the client sent: choose the files, Mastor reads the job from them (name, client,
@@ -30,7 +30,7 @@ export function NewJob({ books = [], files, jobs = [], onCreate, onByHand, onClo
   const pick = async (files: File[]) => {
     setStage({ s: 'reading', name: files[0].name, of: files.length })
     try { setStage({ s: 'review', pack: await readPackFiles(files, name => setStage({ s: 'reading', name, of: files.length })) }) }
-    catch (e) { setStage({ s: 'error', msg: (e as Error).message }) }
+    catch (e) { setStage({ s: 'error', msg: (e as Error).message, code: (e as { code?: string }).code }) }
   }
   const started = useRef(false)
   useEffect(() => { if (files?.length && !started.current) { started.current = true; void pick(files) } }, [])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -47,7 +47,7 @@ export function NewJob({ books = [], files, jobs = [], onCreate, onByHand, onClo
           </div>
         ) : (
           <>
-            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} /></div>}
+            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} code={stage.code} /></div>}
             <div className="muted t-note">Choose what the client sent: the schedule, BoQ or works orders, and the PCI and surveys if you have them. Mastor sets the job up from them and you add what they don’t say. Nothing is saved until you check it.</div>
             <label className="btn btn-primary">
               <IconScope /> Choose the client’s files

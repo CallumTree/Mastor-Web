@@ -169,12 +169,12 @@ export async function parseBoqRemote(file: File, strict = false): Promise<Parsed
   const payload = await readBoqFile(file, true, strict)
   if (payload.kind === 'parsed') return payload.boq   // spreadsheet read exactly — no AI needed
   const r = await fetch('/api/parse-boq', { method: 'POST', headers: { 'content-type': 'application/json', ...(await authHeader()) }, body: JSON.stringify(payload) })
-  let data: { text?: string; truncated?: boolean; error?: string } = {}
+  let data: { text?: string; truncated?: boolean; error?: string; code?: string } = {}
   let gotJson = true
   try { data = await r.json() } catch { gotJson = false }
   if (r.ok && !gotJson) throw new Error('The connection dropped before the answer came back. Try again with better signal.')
   if (r.ok && !data.text) throw new Error('The reader came back empty. Try again — if it keeps happening, send the file over so it can be looked at.')
-  if (!r.ok || !data.text) throw new Error(data.error || (r.status === 404 ? 'The reader isn’t deployed yet.' : `Couldn’t read the document (${r.status}).`))
+  if (!r.ok || !data.text) throw Object.assign(new Error(data.error || (r.status === 404 ? 'The reader isn’t deployed yet.' : `Couldn’t read the document (${r.status}).`)), { code: data.code })
   const parsed = parseBoqTsv(data.text, !!data.truncated)
   if (parsed.lines.length === 0) throw new Error('The document was read, but no items of work were found in it. Is this the schedule, BoQ, scope of works or works order? If it is, send it over and it can be looked at.')
   return { ...parsed, method: 'ai' }

@@ -14,7 +14,7 @@ export interface PackDoc { name: string; text: string }
 export interface Source { document: string; page: number | null; quote: string }
 export interface PackFact extends Source { category: NoteCategory; text: string; properties: string[]; verified: boolean; include: boolean }
 export interface PackExtra extends Source { text: string; why: string; properties: string[]; verified: boolean; include: boolean }
-export interface PackFacts { facts: PackFact[]; extras: PackExtra[]; read: string[]; cut: string[]; error?: string
+export interface PackFacts { facts: PackFact[]; extras: PackExtra[]; read: string[]; cut: string[]; error?: string; code?: string
   /** the client as the documents name it — only when its quote was found in the document and names it */
   client?: string }
 
@@ -96,9 +96,9 @@ export async function readPackFacts(docs: PackDoc[], scope: string): Promise<Pac
   if (!docs.length) return empty
   try {
     const r = await fetch('/api/read-pack', { method: 'POST', headers: { 'content-type': 'application/json', ...(await authHeader()) }, body: JSON.stringify({ docs, scope }) })
-    let data: { facts?: unknown[]; extras?: unknown[]; client?: unknown; cut?: string[]; error?: string } = {}
+    let data: { facts?: unknown[]; extras?: unknown[]; client?: unknown; cut?: string[]; error?: string; code?: string } = {}
     try { data = await r.json() } catch { /* handled below */ }
-    if (!r.ok || data.error) return { ...empty, error: data.error || (r.status === 404 ? 'The document reader isn’t deployed yet.' : `Couldn’t read the documents (${r.status}).`) }
+    if (!r.ok || data.error) return { ...empty, code: data.code, error: data.error || (r.status === 404 ? 'The document reader isn’t deployed yet.' : `Couldn’t read the documents (${r.status}).`) }
     return { ...verify(data, docs), client: clientFrom(data.client, docs), read: docs.map(d => d.name), cut: data.cut ?? [] }
   } catch {
     return { ...empty, error: 'Couldn’t reach the document reader. Check signal — the schedules above are unaffected.' }

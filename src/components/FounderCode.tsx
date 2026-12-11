@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Plate } from './Sign'
 import { Sheet, Field } from './Ui'
+import { isNoPlan } from '../../api/_noplan.js'
 
 /** Sent once a code is accepted and its confirmation has been seen, so a stopped site reader starts again at once (App.tsx). */
 export const FOUNDER_EVENT = 'mastor-founder'
 const announce = () => window.dispatchEvent(new Event(FOUNDER_EVENT))
 
-/** The line the server gives when the firm is on plan `none` (api/_guard.js). */
-export const isNoPlan = (m?: string | null) => !!m && /switches on when you join as a founder/.test(m)
+export { isNoPlan }
 
 const WORDS: Record<string, string> = {
   code_invalid: 'That code isn’t valid',
@@ -40,14 +40,14 @@ export function FounderCodeForm({ onDone }: { onDone?: () => void }) {
   )
 }
 
-/** Next to an AI-refused message: if it's the "no plan yet" line, offers to enter a founder code. Shows nothing for any other message. */
-export function FounderCodeLink({ message }: { message?: string | null }) {
+/** Next to an AI-refused message: if the server flagged it `no_plan` (or, where only text got here, it's the "no plan yet" line), offers to enter a founder code. Shows nothing for any other message. */
+export function FounderCodeLink({ message, code }: { message?: string | null; code?: string }) {
   const [open, setOpen] = useState(false)
   const redeemed = useRef(false)
   // reading restarts once the confirmation has been seen (closing the sheet) — not before, or this link would vanish under it
   const finish = () => { if (redeemed.current) { redeemed.current = false; announce() } }
   useEffect(() => finish, [])   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!isNoPlan(message)) return null
+  if (!isNoPlan({ code, error: message ?? undefined })) return null
   return (
     <>
       <button className="btn btn-secondary" onClick={() => setOpen(true)}>Enter founder code</button>

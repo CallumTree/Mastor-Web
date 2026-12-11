@@ -101,7 +101,7 @@ async function collect(req, res, id, key) {
   if (!/^msgbatch_[A-Za-z0-9_-]{6,100}$/.test(String(id))) return res.status(400).json({ error: 'Unknown read.' })
   const token = bearer(req)
   const c = await aiCheck(token, 'collect')
-  if (!c.ok) return res.status(c.status).json({ error: c.error })
+  if (!c.ok) return res.status(c.status).json({ error: c.error, ...(c.code ? { code: c.code } : {}) })
   if (!c.company) return res.status(200).json({ again: true })
   try {
     const b = await fetch(`${ANTHROPIC}/messages/batches/${id}`, { headers: anthropicHeaders(key) })

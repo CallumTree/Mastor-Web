@@ -18,7 +18,7 @@ export function VoImport({ job, vos, houses = [], onApply, onClose }: {
   job: Job; vos: Variation[]; houses?: { key: string; label: string }[]
   onApply: (parsed: ParsedVo, decisions: VoDecision[], file: File) => Promise<void>; onClose: () => void
 }) {
-  const [stage, setStage] = useState<{ s: 'pick' } | { s: 'reading'; name: string } | { s: 'review'; vo: ParsedVo; file: File; dec: VoDecision[] } | { s: 'error'; msg: string }>({ s: 'pick' })
+  const [stage, setStage] = useState<{ s: 'pick' } | { s: 'reading'; name: string } | { s: 'review'; vo: ParsedVo; file: File; dec: VoDecision[] } | { s: 'error'; msg: string; code?: string }>({ s: 'pick' })
   const [busy, setBusy] = useState(false)
   const open = vos.filter(v => !v.clientRef && v.status === 'Identified')
 
@@ -30,7 +30,7 @@ export function VoImport({ job, vos, houses = [], onApply, onClose }: {
       const at = propertyOf(vo.address) ?? ''
       const fallback = houses.some(h => h.key === at) ? at : ''
       setStage({ s: 'review', vo, file, dec: vo.lines.map((l, i) => ({ line: i, include: true, target: suggestVo(l, vos)[0]?.id ?? 'new', property: l.property || fallback })) })
-    } catch (e) { setStage({ s: 'error', msg: (e as Error).message }) }
+    } catch (e) { setStage({ s: 'error', msg: (e as Error).message, code: (e as { code?: string }).code }) }
   }
   const normPo = (s: string) => s.toUpperCase().replace(/^H\//, '').replace(/[^A-Z0-9]/g, '')
 
@@ -112,7 +112,7 @@ export function VoImport({ job, vos, houses = [], onApply, onClose }: {
           <div className="panel" role="status" style={{ textAlign: 'center', padding: 28 }}><div className="loading-bar" /><div style={{ fontWeight: 600, marginTop: 14 }}>Reading {stage.name}</div></div>
         ) : (
           <>
-            {stage.s === 'error' && <div className="card t-note" style={{ color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} /></div>}
+            {stage.s === 'error' && <div className="card t-note" style={{ color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} code={stage.code} /></div>}
             <div className="muted t-note">The client’s VO ticket, site instruction or VO schedule: <b>photo, scan, PDF, Word or Excel</b>. A schedule comes in a VO per line, at its house. Nothing’s added until you check it.</div>
             <label className="btn btn-primary"><IconCamera /> Take a photo<input type="file" className="sr-only" accept="image/*" capture="environment" onChange={e => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = '' }} /></label>
             <label className="btn btn-secondary">Choose file<input type="file" className="sr-only" accept="image/*,.pdf,.docx,.xlsx,.xlsm,.xls,.csv,application/pdf" onChange={e => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = '' }} /></label>

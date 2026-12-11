@@ -54,6 +54,8 @@ ok(JSON.stringify(r.json[0]) === JSON.stringify({ id: CO, name: 'Example Builder
 const rest = seen.filter(s => s.url.includes('/rest/v1/'))
 ok(rest.length >= 3 && rest.every(s => s.headers.apikey === 'sb_secret_test' && !('authorization' in s.headers) && !('Authorization' in s.headers)), 'the server key goes on apikey only, never Authorization')
 
+ok(rest.filter(x => /memberships|ai_ledger/.test(x.url)).every(x => /order=/.test(x.url)), 'paged reads are ordered, so pages are stable')
+
 r = await call({ action: 'make_code', firm: ' Example Builders ' }, 'good')
 ok(r.status === 200 && /^[A-HJ-NP-Z2-9]{10}$/.test(r.json.code), 'make_code: 10 characters from A–Z and 2–9, no 0/O/1/I')
 ok(inserted.length === 1 && inserted[0].code === r.json.code && inserted[0].firm === 'Example Builders', 'the code is stored with the firm name, trimmed')

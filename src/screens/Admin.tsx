@@ -35,8 +35,10 @@ export function Admin({ onClose }: { onClose: () => void }) {
 
   const setPlan = async (c: Company, plan: string, from = c.plan) => {
     setRows(l => l && l.map(x => (x.id === c.id ? { ...x, plan } : x)))
-    const { ok, d } = await post({ action: 'set_plan', company: c.id, plan })
-    if (!ok) { setRows(l => l && l.map(x => (x.id === c.id ? { ...x, plan: from } : x))); setNote({ text: d.error || 'Couldn’t change the plan. Try again.' }); return }
+    const back = () => setRows(l => l && l.map(x => (x.id === c.id ? { ...x, plan: from } : x)))
+    let res: Awaited<ReturnType<typeof post>>
+    try { res = await post({ action: 'set_plan', company: c.id, plan }) } catch { back(); setNote({ text: 'Couldn’t reach the server — nothing changed.' }); return }
+    if (!res.ok) { back(); setNote({ text: res.d.error || 'Couldn’t change the plan. Try again.' }); return }
     setNote({ text: plan === 'none' ? `${c.name} is now off AI (no plan).` : `${c.name} is now on ${label(plan)}.`, undo: () => { void setPlan(c, from, plan) } })
   }
   const make = async () => {

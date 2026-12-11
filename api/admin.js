@@ -38,8 +38,8 @@ async function companies() {
   const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0)
   const [cos, members, uses] = await Promise.all([
     all('companies?select=id,name,plan,created_at&order=created_at.desc'),
-    all('memberships?select=company_id'),
-    all(`ai_ledger?select=company_id&held=eq.false&at=gte.${start.toISOString()}`),
+    all('memberships?select=company_id&order=company_id,user_id'),
+    all(`ai_ledger?select=company_id&held=eq.false&at=gte.${start.toISOString()}&order=id`),
   ])
   const m = tally(members), u = tally(uses)
   return cos.map(c => ({ id: c.id, name: c.name, plan: c.plan, created_at: c.created_at, members: m.get(c.id) ?? 0, ai_uses: u.get(c.id) ?? 0 }))

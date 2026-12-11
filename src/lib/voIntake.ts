@@ -152,9 +152,9 @@ export async function readVoFile(file: File): Promise<ParsedVo> {
   if (blob.size > 3_200_000) throw new Error('That file is over 3MB — try a smaller scan or photo.')
   const r = await fetch('/api/parse-vo', { method: 'POST', headers: { 'content-type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(isPdf ? { kind: 'pdf', data: b64(await asBuffer(blob)) } : { kind: 'image', mediaType: 'image/jpeg', data: b64(await asBuffer(blob)) }) })
-  let data: { text?: string; error?: string } = {}
+  let data: { text?: string; error?: string; code?: string } = {}
   try { data = await r.json() } catch { throw new Error('The connection dropped before the answer came back. Try again with better signal.') }
-  if (!r.ok) throw new Error(data.error || `Couldn't read it (${r.status}).`)
+  if (!r.ok) throw Object.assign(new Error(data.error || `Couldn't read it (${r.status}).`), { code: data.code })
   const v = data.text ? parseVoReply(data.text) : null
   if (!v || !v.lines.length) throw new Error("Couldn't find any instructed work on that document. Is it the VO / site instruction?")
   return v

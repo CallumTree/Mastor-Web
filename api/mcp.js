@@ -31066,6 +31066,10 @@ var StreamableHTTPServerTransport = class {
   }
 };
 
+// api/_noplan.js
+var NO_PLAN_CODE = "no_plan";
+var NO_PLAN_LINE = "AI reading switches on when you join as a founder or choose a plan. Everything else works as normal.";
+
 // api/_guard.js
 var SB_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "https://susecnvepvwmqhziferf.supabase.co";
 var SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_BrmA2y4zsAablFTqNCWvPA_thOHgiGf";
@@ -31103,7 +31107,7 @@ async function aiCheck(token, kind) {
   if (r.status === 401 || /jwt|not signed in/i.test(msg)) return { ok: false, status: 401, error: "Your sign-in has expired \u2014 sign in again and retry." };
   if (/no company/.test(msg)) return { ok: false, status: 403, error: "Set up or join a company before reading documents." };
   if (/ai_plan/.test(msg)) {
-    if (e?.hint === "none") return { ok: false, status: 403, error: "AI reading switches on when you join as a founder or choose a plan. Everything else works as normal." };
+    if (e?.hint === "none") return { ok: false, status: 403, error: NO_PLAN_LINE, code: NO_PLAN_CODE };
     return { ok: false, status: 403, error: `${FEATURE[kind] ?? "This"} isn\u2019t on your plan. It comes with Minerva and Jupiter.` };
   }
   if (/ai_month_reads/.test(msg)) return { ok: false, status: 429, error: `Your company has used this month\u2019s ${hint || ""} document reads. They start again on the 1st, or enter the lines by hand.`.replace("  ", " ") };
