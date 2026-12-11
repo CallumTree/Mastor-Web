@@ -8,6 +8,7 @@ import { formatInvoiceNo, missingForInvoice } from '../lib/invoice'
 import { SignOutButton } from '../components/SyncBadge'
 import { checkAi, type AiCheck } from '../lib/aiCheck'
 import { AiMonth } from '../components/AiMonth'
+import { FounderCodeRow } from '../components/FounderCode'
 import { CostTest } from './CostTest'
 
 /** Company details for invoices (shared with the whole company), plus this device's own tools: backup, restore, intro, sign out. */
@@ -21,6 +22,7 @@ export function SettingsSheet({ settings, onSave, onClose, onBackup, onRestore, 
   const [period, setPeriod] = useState<'thisMonth' | 'lastMonth' | 'all'>('lastMonth')
   const [exportMsg, setExportMsg] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [planKey, setPlanKey] = useState(0)   // a founder code changes the plan: the AI meter loads again
   const [s, setS] = useState<CompanySettings>(settings ?? blankSettings())
   const [nextText, setNextText] = useState(String(s.nextInvoiceNumber || 1))
   const set = <K extends keyof CompanySettings>(k: K, v: CompanySettings[K]) => setS(x => ({ ...x, [k]: v }))
@@ -83,7 +85,8 @@ export function SettingsSheet({ settings, onSave, onClose, onBackup, onRestore, 
         <div className="hint">Add your office and site staff so they see the same jobs.</div>
         <button className="btn btn-secondary" onClick={onTeam}>Open team</button>
 
-        {m && <AiMonth />}
+        {m && <FounderCodeRow onDone={() => setPlanKey(k => k + 1)} />}
+        {m && <AiMonth key={planKey} />}
         <AiSetup />
         {new URLSearchParams(location.search).get('costtest') === '1' && <CostTest />}
 

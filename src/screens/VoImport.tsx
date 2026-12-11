@@ -7,6 +7,7 @@ import { readVoFile, suggestVo, type ParsedVo } from '../lib/voIntake'
 import { propertyOf } from '../lib/property'
 import { lineValue } from '../lib/valuation'
 import { figs } from '../components/Figs'
+import { FounderCodeLink } from '../components/FounderCode'
 
 export interface VoDecision { line: number; include: boolean; target: 'new' | string; property: string }
 
@@ -111,7 +112,7 @@ export function VoImport({ job, vos, houses = [], onApply, onClose }: {
           <div className="panel" role="status" style={{ textAlign: 'center', padding: 28 }}><div className="loading-bar" /><div style={{ fontWeight: 600, marginTop: 14 }}>Reading {stage.name}</div></div>
         ) : (
           <>
-            {stage.s === 'error' && <div className="card t-note" style={{ color: 'var(--red)' }}>{stage.msg}</div>}
+            {stage.s === 'error' && <div className="card t-note" style={{ color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} /></div>}
             <div className="muted t-note">The client’s VO ticket, site instruction or VO schedule: <b>photo, scan, PDF, Word or Excel</b>. A schedule comes in a VO per line, at its house. Nothing’s added until you check it.</div>
             <label className="btn btn-primary"><IconCamera /> Take a photo<input type="file" className="sr-only" accept="image/*" capture="environment" onChange={e => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = '' }} /></label>
             <label className="btn btn-secondary">Choose file<input type="file" className="sr-only" accept="image/*,.pdf,.docx,.xlsx,.xlsm,.xls,.csv,application/pdf" onChange={e => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = '' }} /></label>

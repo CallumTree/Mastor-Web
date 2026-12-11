@@ -8,6 +8,7 @@ import { jobFromPack, type PackJob } from '../lib/packJob'
 import type { ParsedLine } from '../lib/boq'
 import { Review } from './BoqImport'
 import { IconScope } from '../components/Icons'
+import { FounderCodeLink } from '../components/FounderCode'
 
 type Stage = { s: 'pick' } | { s: 'reading'; name: string; of: number } | { s: 'review'; pack: PackResult } | { s: 'error'; msg: string }
 
@@ -46,7 +47,7 @@ export function NewJob({ books = [], files, jobs = [], onCreate, onByHand, onClo
           </div>
         ) : (
           <>
-            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}</div>}
+            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} /></div>}
             <div className="muted t-note">Choose what the client sent: the schedule, BoQ or works orders, and the PCI and surveys if you have them. Mastor sets the job up from them and you add what they don’t say. Nothing is saved until you check it.</div>
             <label className="btn btn-primary">
               <IconScope /> Choose the client’s files

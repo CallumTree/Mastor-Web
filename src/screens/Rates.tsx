@@ -6,6 +6,7 @@ import { money, ukDate } from '../lib/format'
 import { ConfirmDelete, Sheet } from '../components/Ui'
 import { Plate } from '../components/Sign'
 import { fig } from '../components/Figs'
+import { FounderCodeLink } from '../components/FounderCode'
 
 /** Every rate line on this device, loaded once and refreshed when the books change. */
 function useRates(books: RateBook[]) {
@@ -125,7 +126,7 @@ export function RatesSheet({ books, onAddBooks, onRemoveBook, onClose }: {
           <>
             {books.length > 0 ? <RateSearch books={books} />
               : <div className="empty">No rate books yet. Import your framework schedule of rates (Word) or a rates spreadsheet, and every code can be priced from it.</div>}
-            {err && <div className="flag" role="alert">{err}</div>}
+            {err && <div className="flag" role="alert">{err}<FounderCodeLink message={err} /></div>}
             <label className="btn btn-primary" data-keep-clean>Import rates…
               <input type="file" className="sr-only" multiple accept=".docx,.xlsx,.xlsm,.xls,.csv" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) void read(f) }} />
             </label>

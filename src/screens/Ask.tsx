@@ -6,6 +6,7 @@ import { askMastor, changeDetail, changeTitle, convoSize, EMPTY, lines, loadConv
 import { SignMark } from '../components/Sign'
 import { Trace } from '../components/Trace'
 import { IconMic, IconSend } from '../components/Icons'
+import { FounderCodeLink } from '../components/FounderCode'
 
 /** Speech to text where the phone's browser offers it (Safari, Chrome); otherwise the keyboard's own mic. */
 type Rec = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null }
@@ -128,7 +129,7 @@ export function AskTab({ job, seed, onSeeded }: { job: Job; seed?: string | null
           </div>
         )}
         {busy && <div className="ask-busy live" role="status"><Trace r={12} inset={0} color="var(--volt)" delay={0} />{busy}…</div>}
-        {err && <div className="flag">{err}</div>}
+        {err && <div className="flag">{err}<FounderCodeLink message={err} /></div>}
         {tooLong && <div className="hint">This conversation is getting long. Tap New chat to start a fresh one.</div>}
         <div ref={end} className="ask-end" />
       </div>

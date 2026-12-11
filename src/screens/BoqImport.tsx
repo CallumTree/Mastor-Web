@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { Job, RateBook } from '../lib/types'
 import { RateVerdict, useRateCheck } from './RateCheck'
 import { Sheet } from '../components/Ui'
+import { FounderCodeLink } from '../components/FounderCode'
 import { money, qtyText, upliftFactor } from '../lib/format'
 import type { ParsedLine } from '../lib/boq'
 import { readPackFiles, type PackResult } from '../lib/packIntake'
@@ -40,7 +41,7 @@ export function BoqImport({ job, existing, books = [], onImport, onClose }: {
           </div>
         ) : (
           <>
-            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}</div>}
+            {stage.s === 'error' && <div className="card t-note" style={{ borderColor: 'var(--red)', color: 'var(--red)' }}>{stage.msg}<FounderCodeLink message={stage.msg} /></div>}
             <div className="muted t-note">
               Pick everything the client sent: schedule of works, BoQ or scope, works orders, PCI, surveys, in Excel, CSV, PDF or Word, laid out however the client lays them out. Schedules and works orders are read exactly and checked against each other; everything else is kept with the job’s documents. Nothing is added until you confirm.
             </div>
@@ -222,7 +223,7 @@ const cite = (s: Source) => `${s.document.replace(/^[0-9a-f]{8}-/, '').replace(/
 
 /** What the PCI and surveys say: facts for the job notes, and work they call for that the scope doesn't have. Ticked = saved. */
 function FromDocuments({ f, onChange }: { f: PackFacts; onChange: (f: PackFacts) => void }) {
-  if (f.error) return <Plate kind="wait">Site facts not read: {f.error}</Plate>
+  if (f.error) return <><Plate kind="wait">Site facts not read: {f.error}</Plate><FounderCodeLink message={f.error} /></>
   if (!f.facts.length && !f.extras.length) return <div className="muted t-note">The other documents were read; nothing in them needs adding to the job.</div>
   const unverified = [...f.facts, ...f.extras].filter(x => !x.verified).length
   const row = (x: PackFacts['facts'][number] | PackFacts['extras'][number], toggle: () => void, head: string, extra?: string) => (

@@ -9,7 +9,7 @@ export interface AiMonthData {
   questions_today: number; questions_allowed: number
 }
 
-export const PLAN_NAME: Record<string, string> = { pilot: 'Founding pilot', mercury: 'Mercury I', minerva: 'Minerva II', jupiter: 'Jupiter III' }
+export const PLAN_NAME: Record<string, string> = { none: 'No plan yet', pilot: 'Founding pilot', mercury: 'Mercury I', minerva: 'Minerva II', jupiter: 'Jupiter III' }
 
 /** What the meter says. Never a credit or a price: a share of the allowance, and site days left once there's a usual rate to go on. */
 export function aiMonthLines(d: AiMonthData) {

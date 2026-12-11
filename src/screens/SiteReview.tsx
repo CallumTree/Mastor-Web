@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { DiaryEntry, ScopeItem, SiteSuggestion } from '../lib/types'
 import { openSuggestions, STALE_MS, unread } from '../lib/siteRead'
+import { FounderCodeLink } from '../components/FounderCode'
 
 const unreadCount = (diary: DiaryEntry[]) => [...new Set(diary.map(e => e.date))].reduce((t, d) => t + unread(diary, d).length, 0)
 /** Captures sent to the reader and not back yet (half price, usually within the hour). */
@@ -64,7 +65,7 @@ export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, not
     const t = setTimeout(() => setArrived(null), 2600)
     return () => clearTimeout(t)
   }, [ids])   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!list.length) return note && waiting ? <div className="hint site-note">Site captures aren’t being read just now: {note}</div>
+  if (!list.length) return note && waiting ? <div className="hint site-note">Site captures aren’t being read just now: {note}<FounderCodeLink message={note} /></div>
     : reading ? <div className="hint site-note">{readerLine(reading)}</div> : null
   const act = async (e: DiaryEntry, s: SiteSuggestion, state: 'approved' | 'rejected') => {
     setBusy(s.id); setLeaving(l => ({ ...l, [s.id]: state }))
@@ -96,7 +97,7 @@ export function SiteReview({ diary, scope, valLabel, onDecide, onApproveAll, not
         </button>
       )}
       {onApproveAll && sure.length > 1 && sure.length < left && <div className="hint">{left - sure.length} from a photo alone: look at {left - sure.length === 1 ? 'it' : 'those'} one by one.</div>}
-      {note && waiting > 0 && <div className="hint">{waiting} more capture{waiting === 1 ? '' : 's'} not read yet: {note}</div>}
+      {note && waiting > 0 && <div className="hint">{waiting} more capture{waiting === 1 ? '' : 's'} not read yet: {note}<FounderCodeLink message={note} /></div>}
       {reading > 0 && <div className="hint">{readerLine(reading)}</div>}
       <div className="site-wrap">{arrived && <span key={arrived.k} className="site-marks" aria-hidden="true" />}<Panel className="flush clip">
         {list.map(({ entry: e, s }, n) => {

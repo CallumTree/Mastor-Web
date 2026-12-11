@@ -4,6 +4,8 @@ import { BoqImport } from './screens/BoqImport'
 import { VoImport } from './screens/VoImport'
 import { OrderSheet } from './screens/Orders'
 import { CreateInvoiceSheet, SettingsSheet } from './screens/Settings'
+import { Admin } from './screens/Admin'
+import { FOUNDER_EVENT } from './components/FounderCode'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { blankSettings, type CompanySettings, type Cost, type Dayworks, type DiaryEntry, type Job, type JobDocument, type ScopeItem, type SiteSuggestion, type Valuation, type Variation, type WorkOrder } from './lib/types'
 import { lastJob, lastTab, setPlace, startJob } from './lib/place'
@@ -21,7 +23,7 @@ import type { SetupStep } from './components/Setup'
 import { newNote } from './screens/Notes'
 import { fetchPhoto, onRemoteChange } from './lib/sync'
 import { decide, priceFromSor, voFromSuggestion } from './lib/siteRead'
-import { autoRead, autoReadStopped } from './lib/autoRead'
+import { autoRead, autoReadStopped, resetAutoRead } from './lib/autoRead'
 import { SyncBadge } from './components/SyncBadge'
 import { keepStorage, makeBackup, downloadBackup, restoreBackup } from './lib/backup'
 import { JobView } from './screens/JobView'
@@ -217,8 +219,13 @@ export default function App() {
     const t = window.setInterval(go, 5 * 60_000)
     const seen = () => { if (document.visibilityState === 'visible') go() }
     document.addEventListener('visibilitychange', seen)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', seen) }
+    // a founder code was accepted: reading starts again now, not at the next open
+    const founder = () => { resetAutoRead(); setReadNote(null); go() }
+    window.addEventListener(FOUNDER_EVENT, founder)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', seen); window.removeEventListener(FOUNDER_EVENT, founder) }
   }, [ready, access.money, diary.length, reload])
+  // the admin page: /app?admin=1. It draws nothing unless the server says this person is the admin (src/screens/Admin.tsx)
+  const [adminOpen, setAdminOpen] = useState(() => new URLSearchParams(location.search).get('admin') === '1')
 
   const job = jobs.find(j => j.id === openId) ?? null
   const jobVos = job ? vos.filter(v => v.jobId === job.id) : []
@@ -455,6 +462,7 @@ export default function App() {
           }
           setVoImport(false); await reload()
         }} />}
+      {adminOpen && <Admin onClose={() => { setAdminOpen(false); const u = new URL(location.href); u.searchParams.delete('admin'); history.replaceState(history.state, '', u) }} />}
       {settingsOpen && <SettingsSheet settings={settings ?? (companyName ? { ...blankSettings(), name: companyName } : undefined)} onClose={() => { setSettingsOpen(false); setResumeInvoice(null) }}
         onSave={async s => { await db.putSettings(s); setSettingsOpen(false); await reload(); if (resumeInvoice) { setInvoicing(resumeInvoice); setResumeInvoice(null) } }}
         onBackup={async () => downloadBackup(await makeBackup())}
