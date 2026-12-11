@@ -8,6 +8,7 @@ import { formatInvoiceNo, missingForInvoice } from '../lib/invoice'
 import { SignOutButton } from '../components/SyncBadge'
 import { checkAi, type AiCheck } from '../lib/aiCheck'
 import { AiMonth } from '../components/AiMonth'
+import { CostTest } from './CostTest'
 
 /** Company details for invoices (shared with the whole company), plus this device's own tools: backup, restore, intro, sign out. */
 export function SettingsSheet({ settings, onSave, onClose, onBackup, onRestore, onPlayIntro, onRates, onTeam, onExportInvoices, onHelp }: {
@@ -84,6 +85,7 @@ export function SettingsSheet({ settings, onSave, onClose, onBackup, onRestore, 
 
         {m && <AiMonth />}
         <AiSetup />
+        {new URLSearchParams(location.search).get('costtest') === '1' && <CostTest />}
 
         {m && <>
         <h3 className="label bracket sec">Export invoices</h3>

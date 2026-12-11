@@ -16,7 +16,7 @@ export const config = { maxDuration: 300 }
 export const MODEL = process.env.ANTHROPIC_PACK_MODEL || 'claude-opus-5-5'
 const PER_DOC = 120_000, TOTAL = 360_000
 
-const SYSTEM = `You read the documents a UK social-housing client sends a maintenance contractor before a job starts:
+export const SYSTEM = `You read the documents a UK social-housing client sends a maintenance contractor before a job starts:
 pre-construction information (PCI), designer's risk registers, asbestos, ecology (bat) and other surveys.
 The contractor already has the priced scope (given separately). Your job is to pull out what they must know or act on,
 and any work these documents require that the scope does not include.
@@ -44,13 +44,15 @@ Rules:
 - properties: house numbers the item applies to (e.g. ["3","4"]), or [] if it applies to the whole job.
 - One fact per item; no duplicates across documents.`
 
+export const PROMPT = SYSTEM
+
 const SOURCE = {
   document: { type: 'string' },
   page: { anyOf: [{ type: 'integer' }, { type: 'null' }] },
   quote: { type: 'string' },
   properties: { type: 'array', items: { type: 'string' } },
 }
-const SCHEMA = {
+export const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['facts', 'extras', 'client'],
   properties: {
     client: { type: 'object', additionalProperties: false, required: ['text', 'document', 'page', 'quote'],

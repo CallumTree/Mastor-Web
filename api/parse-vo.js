@@ -8,7 +8,7 @@ export const config = { maxDuration: 120 }
 import { guard, spend, bearer, anthropicKey } from './_guard.js'
 import { claudeCredits } from './_cost.js'
 
-const PROMPT = `This is a UK local-authority variation instruction / works order / site instruction sent to a building contractor.
+export const PROMPT = `This is a UK local-authority variation instruction / works order / site instruction sent to a building contractor.
 It may be handwritten, scanned, photographed or a screenshot. Read it carefully.
 
 Reply with ONE JSON object only — no markdown, no commentary:

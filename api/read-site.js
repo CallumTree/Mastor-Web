@@ -31,7 +31,7 @@ Keep trade terms, SoR codes, house numbers, room names and measurements exactly 
 If it is a video, after the transcript add one line starting "SEEN:" describing only the building work visible (no guesses).
 If nothing is said, reply with "(no speech)" and, for a video, the SEEN line.`
 
-const SYSTEM = `You help a UK social-housing maintenance contractor keep the job's master schedule up to date from site.
+export const SYSTEM = `You help a UK social-housing maintenance contractor keep the job's master schedule up to date from site.
 You get the day's captures (photos, voice-note and video transcripts, written notes) and the job's scope lines and live VOs.
 Suggest, for a person to approve:
 - complete: scope lines the captures SAY are finished, in words (a voice note, a video's speech, a caption or the day's note). Only lines that are not already claimed. Use the line keys given (L1, L2…).
@@ -42,7 +42,7 @@ Suggest, for a person to approve:
 For every suggestion: item = the capture key (M1…); quote = the exact words from the transcript or note that support it (a few consecutive words, copied exactly), or "" if it comes only from what a photo shows; basis = "said" (from words), "seen" (from a photo/video only) or "both".
 property = the house number if known, else "". Never invent anything not in the captures. Fewer, certain suggestions are better than many doubtful ones: if nothing applies, return no suggestions.`
 
-const SCHEMA = {
+export const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['suggestions'],
   properties: { suggestions: { type: 'array', items: { type: 'object', additionalProperties: false,
     required: ['item', 'kind', 'lines', 'text', 'property', 'room', 'qty', 'unit', 'code', 'quote', 'basis'],
@@ -53,6 +53,13 @@ const SCHEMA = {
       quote: { type: 'string' }, basis: { type: 'string', enum: ['said', 'seen', 'both'] },
     } } } },
 }
+
+/** The opening tag of one capture, as the reader is shown it. */
+export const captureHead = it => `<capture key="${it.key}" kind="${it.kind}" date="${it.date}"${it.room ? ` room="${String(it.room).replace(/"/g, "'")}"` : ''}>`
+/** A voice or video capture, once transcribed. */
+export const transcriptBlock = (it, text) => `${captureHead(it)}\nTranscript: ${text}${it.note ? `\nCaption: ${it.note}` : ''}\n</capture>`
+/** The last block of the reader's message: the scope lines (L1…) and live VOs, then the ask. */
+export const scopeBlock = (lines, vos) => ({ type: 'text', text: `<scope>\n${(lines || []).map(l => `${l.key}${l.claimed ? ' [claimed]' : ''} | ${l.text}`).join('\n').slice(0, 120_000)}\n</scope>\n<live_vos>\n${(vos || []).join('\n') || '(none)'}\n</live_vos>\n\nSuggest what these captures show.` })
 
 async function download(companyId, mediaId, token) {
   const r = await fetch(`${SB_URL}/storage/v1/object/photos/${encodeURIComponent(companyId)}/${encodeURIComponent(mediaId)}.jpg`, { headers: { apikey: SB_KEY, authorization: `Bearer ${token}` } })
@@ -130,7 +137,7 @@ export default async function handler(req, res) {
   const transcripts = {}, failed = {}, content = []
   let heard = 0
   for (const it of items) {
-    const head = `<capture key="${it.key}" kind="${it.kind}" date="${it.date}"${it.room ? ` room="${String(it.room).replace(/"/g, "'")}"` : ''}>`
+    const head = captureHead(it)
     if (it.kind === 'day' || it.kind === 'note' || !it.mediaId) { content.push({ type: 'text', text: `${head}\nWritten note: ${it.note}\n</capture>` }); continue }
     const file = await download(body.companyId, it.mediaId, token)
     if (!file) { failed[it.key] = 'A capture hasn’t finished uploading yet — wait for “Synced”, then read again.'; continue }
@@ -144,14 +151,13 @@ export default async function handler(req, res) {
         const t = await transcribe(file.bytes, mime, geminiKey())
         transcripts[it.key] = t.text
         heard += t.credits
-        content.push({ type: 'text', text: `${head}\nTranscript: ${t.text}${it.note ? `\nCaption: ${it.note}` : ''}\n</capture>` })
+        content.push({ type: 'text', text: transcriptBlock(it, t.text) })
       }
     } catch (e) { failed[it.key] = `Couldn’t transcribe a ${it.kind} (${e.message}). It stays unread — try again later.` }
   }
   if (heard) await spend(token, 'site', GEMINI_MODEL, heard)
   if (!content.length) return res.status(200).json({ transcripts, suggestions: [], failed })
-  const lines = (body.lines || []).map(l => `${l.key}${l.claimed ? ' [claimed]' : ''} | ${l.text}`).join('\n')
-  content.push({ type: 'text', text: `<scope>\n${lines.slice(0, 120_000)}\n</scope>\n<live_vos>\n${(body.vos || []).join('\n') || '(none)'}\n</live_vos>\n\nSuggest what these captures show.` })
+  content.push(scopeBlock(body.lines, body.vos))
 
   // past the plan's allowance, Jupiter's economy lane reads with less effort
   const params = { model: CLAUDE_MODEL, max_tokens: 16000, output_config: { effort: c.lane === 'economy' ? 'medium' : 'high', format: { type: 'json_schema', schema: SCHEMA } }, system: SYSTEM, messages: [{ role: 'user', content }] }

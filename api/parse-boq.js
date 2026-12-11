@@ -11,7 +11,7 @@ import { claudeCredits } from './_cost.js'
 
 export const config = { maxDuration: 300 }
 
-const PROMPT = `You are reading a UK construction document for a contractor: a bill of quantities, schedule of rates, schedule
+export const PROMPT = `You are reading a UK construction document for a contractor: a bill of quantities, schedule of rates, schedule
 of works, scope of works, specification, works order or quotation. It could come from any client (a council, housing
 association, NHS trust, police or fire service, school, university, private landlord or main contractor) and be laid
 out in any way: a table with columns, sections with headings, numbered clauses, or plain paragraphs.
