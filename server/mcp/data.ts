@@ -88,11 +88,12 @@ export async function media(ctx: Ctx, mediaId: string): Promise<{ bytes: Buffer;
   return { bytes: Buffer.from(await r.arrayBuffer()), type: (r.headers.get('content-type') || '').split(';')[0] }
 }
 
-/** Check one AI use against the company's plan (as the in-app readers do). Throws a plain message when it can't. */
-export async function useAi(ctx: Ctx, kind: string) {
-  const c = await aiCheck(ctx.token, kind) as { ok: boolean; status?: number; error?: string }
-  if (c.ok) return
-  if (c.status === 429 || c.status === 403) throw new Error(c.error)
+/** Reserve one AI use against the company's plan (as the in-app readers do): returns the hold to settle when the read is done.
+ *  Throws a plain message when it can't. */
+export async function useAi(ctx: Ctx, kind: string): Promise<number | null> {
+  const c = await aiCheck(ctx.token, kind) as { ok: boolean; status?: number; error?: string; hold?: number | null }
+  if (c.ok) return c.hold ?? null
+  if (c.status === 429 || c.status === 403 || c.status === 503) throw new Error(c.error)
   throw new Error('Couldn’t start a transcription just now — try again in a minute.')
 }
 

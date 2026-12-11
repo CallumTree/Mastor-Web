@@ -6,7 +6,7 @@
  *
  * The API key lives only in Vercel's environment (ANTHROPIC_API_KEY) — never in the app.
  */
-import { guard, spend, bearer, anthropicKey } from './_guard.js'
+import { guard, settle, anthropicKey } from './_guard.js'
 import { claudeCredits } from './_cost.js'
 
 export const config = { maxDuration: 300 }
@@ -72,8 +72,10 @@ export default async function handler(req, res) {
   } else {
     return res.status(400).json({ error: 'No document received.' })
   }
-  if (!(await guard(req, res, 'boq'))) return
+  const c = await guard(req, res, 'boq')
+  if (!c) return
 
+  let model = '', credits = 0   // the hold settles at what a good read cost, or 0
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -81,12 +83,14 @@ export default async function handler(req, res) {
       body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5', max_tokens: 32000, messages: [{ role: 'user', content }] }),
     })
     const data = await r.json()
-    if (data?.usage) await spend(bearer(req), 'boq', data.model, claudeCredits(data.model, data.usage))
     if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
+    if (data?.usage) { model = data.model; credits = claudeCredits(data.model, data.usage) }
     const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n')
     const truncated = data.stop_reason === 'max_tokens'
     return res.status(200).json({ text, truncated })
   } catch (e) {
     return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' })
+  } finally {
+    await settle(c.hold, model, credits)
   }
 }

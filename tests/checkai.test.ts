@@ -4,6 +4,7 @@ let pass = 0, fail = 0
 const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m) }
 
 process.env.CHECK_LIMIT_MS = '300'
+process.env.SUPABASE_SECRET_KEY = 'sb_secret_test'
 let hang = false, slowGen = false
 let sentKey = ''
 let guardStatus = 200, anthropic = 200, geminiModel = 200, geminiGen = 200

@@ -14,6 +14,7 @@ let pass = 0, fail = 0
 const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m) }
 
 process.env.ANTHROPIC_API_KEY = 'ak'
+process.env.SUPABASE_SECRET_KEY = 'sb_secret_test'
 const SB = 'https://susecnvepvwmqhziferf.supabase.co'
 
 const job: Job = { id: 'j1', name: 'Station Road WHQS', client: 'Example Council', address: 'Station Road', contractRef: 'JOB-0002', poNumber: 'PO1', contractValue: 0, uplift1: 10, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1 }
@@ -61,8 +62,9 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
   const token = String(h.authorization ?? '').replace('Bearer ', '')
   if (url.startsWith(SB + '/auth/v1/user')) return token === 'office' ? new Response(JSON.stringify({ id: 'u1', email: 'office@example.co.uk' })) : new Response('{}', { status: 401 })
   if (url.startsWith(SB + '/rest/v1/memberships')) return new Response(JSON.stringify([{ company_id: 'c1', role: 'director', companies: { name: 'Example Builders' } }]))
-  if (url.startsWith(SB + '/rest/v1/rpc/ai_check')) { hits.push('use_ai'); checked.push(JSON.parse(String(init?.body)).p_kind); return new Response(JSON.stringify({ company: 'c1', plan: 'pilot', lane: 'normal' })) }
-  if (url.startsWith(SB + '/rest/v1/rpc/ai_spend')) { spentAi.push(JSON.parse(String(init?.body))); return new Response(null, { status: 204 }) }
+  if (url.startsWith(SB + '/rest/v1/rpc/ai_check')) { const k = JSON.parse(String(init?.body)).p_kind; hits.push('use_ai'); checked.push(k); return new Response(JSON.stringify({ company: 'c1', plan: 'pilot', lane: 'normal', hold: k === 'ask_doc' ? 5 : null })) }
+  if (url.startsWith(SB + '/rest/v1/rpc/ai_settle')) { spentAi.push({ ...JSON.parse(String(init?.body)), fn: 'settle', key: init.headers.apikey }); return new Response(null, { status: 204 }) }
+  if (url.startsWith(SB + '/rest/v1/rpc/ai_record')) { spentAi.push({ ...JSON.parse(String(init?.body)), fn: 'record', key: init.headers.apikey }); return new Response(null, { status: 204 }) }
   if (url.startsWith(SB + '/rest/v1/') && init.method === 'POST') {
     const table = url.slice((SB + '/rest/v1/').length).split('?')[0], rows = JSON.parse(init.body), store = TABLES[table]() as any[]
     upserts.push({ table, rows })
@@ -155,7 +157,7 @@ const [docAsk, docRead] = asked.slice(n)
 ok(docAsk?.body.model === 'claude-haiku-5-5' && docRead?.body.model === 'claude-opus-5-5' && docRead.body.fallbacks === 'default' && /server-side-fallback-2026-07-01/.test(docRead.beta ?? '') && docRead.body.output_config?.effort === 'medium',
   'a document is read by Claude Opus 5.5, with refusal fallbacks')
 ok(/£10,000\.00/.test(r.done?.messages.at(-1).content[0].text ?? ''), 'and answered from')
-ok(checked.includes('ask_doc') && spentAi.some(x => x.p_kind === 'ask_doc' && x.p_model === 'claude-opus-5-5' && x.p_credits > 0), 'reading a document is checked against the plan’s allowance, and its real cost counts towards it')
+ok(checked.includes('ask_doc') && spentAi.some(x => x.fn === 'settle' && x.p_hold === 5 && x.p_model === 'claude-opus-5-5' && x.p_credits > 0 && x.key === 'sb_secret_test'), 'reading a document is reserved against the plan’s allowance, and its hold settled at the real cost by the server key')
 const docConvo = r.done.messages
 n = asked.length
 r = await ask('office', { messages: [...docConvo, { role: 'user', content: 'And the uplifts?' }] })
@@ -168,12 +170,25 @@ r = await ask('office', { messages: [{ role: 'user', content: 'Ask something odd
 ok(asked[n]?.body.model === 'claude-haiku-5-5' && asked[n + 1]?.body.model === 'claude-opus-5-5' && /Here is the answer/.test(r.done?.messages.at(-1).content[0].text ?? ''),
   'what Haiku declines is tried once on Opus')
 ok(r.done?.messages.length === 2, 'the declined attempt leaves nothing in the conversation')
-ok(spentAi.at(-1)?.p_kind === 'ask' && spentAi.at(-1)?.p_model === 'claude-opus-5-5', 'Opus answering what Haiku declined is still an everyday question (fair use, not the allowance)')
+ok(spentAi.at(-1)?.fn === 'record' && spentAi.at(-1)?.p_company === 'c1' && spentAi.at(-1)?.p_kind === 'ask' && spentAi.at(-1)?.p_model === 'claude-opus-5-5', 'Opus answering what Haiku declined is still an everyday question (fair use, not the allowance)')
 
 // what each question used, by model, in the log
 const lines = logged.map(l => JSON.parse(l).clerk).filter(Boolean)
 ok(lines.length > 0 && lines.at(-1)['claude-haiku-5-5']?.calls === 1 && lines.at(-1)['claude-opus-5-5']?.calls === 1 && 'cacheRead' in lines.at(-1)['claude-opus-5-5'],
   'each question logs its calls and tokens by model')
+
+// a document read that fails: the reservation is settled at 0, never left hanging
+spentAi.length = 0; failReply = true
+r = await ask('office', { messages: [{ role: 'user', content: 'Check the PO against the job' }], jobId: 'j1' })
+ok(r.lines.some((l: any) => l.type === 'error') && spentAi.some(x => x.fn === 'settle' && x.p_hold === 5 && x.p_credits === 0 && x.p_ref == null && x.key === 'sb_secret_test'), 'Claude fails while reading a document: its hold is settled at 0')
+failReply = false
+
+// without the server key nothing is asked, so nothing runs unmetered
+const savedKey = process.env.SUPABASE_SECRET_KEY; delete process.env.SUPABASE_SECRET_KEY
+n = asked.length
+r = await ask('office', { messages: [{ role: 'user', content: 'Anything' }] })
+ok(r.status === 503 && /switched off until setup is finished/.test(r.lines[0].error) && asked.length === n, 'no server key: Clerk is switched off, nothing sent to the AI')
+process.env.SUPABASE_SECRET_KEY = savedKey
 
 srv.close()
 

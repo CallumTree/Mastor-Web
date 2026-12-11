@@ -8,7 +8,7 @@
  *
  * The API key lives only in Vercel's environment (ANTHROPIC_API_KEY) — never in the app.
  */
-import { guard, spend, bearer, anthropicKey } from './_guard.js'
+import { guard, settle, anthropicKey } from './_guard.js'
 import { claudeCredits } from './_cost.js'
 
 export const config = { maxDuration: 300 }
@@ -72,21 +72,23 @@ export default async function handler(req, res) {
   const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body
   const docs = Array.isArray(body?.docs) ? body.docs.filter(d => d && d.name && d.text) : []
   if (!docs.length) return res.status(400).json({ error: 'No documents received.' })
-  if (!(await guard(req, res, 'pack'))) return
+  const c = await guard(req, res, 'pack')
+  if (!c) return
 
-  // send each document whole where possible; say which were cut rather than cutting silently
-  const cut = []
-  let room = TOTAL
-  const parts = docs.map(d => {
-    let text = String(d.text)
-    const max = Math.min(PER_DOC, room)
-    if (text.length > max) { text = text.slice(0, max); cut.push(String(d.name)) }
-    room -= text.length
-    return { type: 'text', text: `<document name="${String(d.name).replace(/"/g, "'")}">\n${text}\n</document>` }
-  }).filter(p => p.text.length > 40)
-  parts.push({ type: 'text', text: `<scope>\n${String(body.scope || '(no scope lines)').slice(0, 40_000)}\n</scope>\n\nRead the documents above and return the facts and extras.` })
-
+  let model = '', credits = 0   // the hold settles at what a good read cost, or 0
   try {
+    // send each document whole where possible; say which were cut rather than cutting silently
+    const cut = []
+    let room = TOTAL
+    const parts = docs.map(d => {
+      let text = String(d.text)
+      const max = Math.min(PER_DOC, room)
+      if (text.length > max) { text = text.slice(0, max); cut.push(String(d.name)) }
+      room -= text.length
+      return { type: 'text', text: `<document name="${String(d.name).replace(/"/g, "'")}">\n${text}\n</document>` }
+    }).filter(p => p.text.length > 40)
+    parts.push({ type: 'text', text: `<scope>\n${String(body.scope || '(no scope lines)').slice(0, 40_000)}\n</scope>\n\nRead the documents above and return the facts and extras.` })
+
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
@@ -97,15 +99,17 @@ export default async function handler(req, res) {
       }),
     })
     const data = await r.json()
-    if (data?.usage) await spend(bearer(req), 'pack', data.model, claudeCredits(data.model, data.usage))
     if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
     if (data.stop_reason === 'refusal') return res.status(502).json({ error: 'The reader declined these documents. Add the facts to the job notes by hand.' })
     if (data.stop_reason === 'max_tokens') return res.status(502).json({ error: 'The documents gave more than the reader could return in one go. Try fewer documents at a time.' })
     const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('')
     let out
     try { out = JSON.parse(text) } catch { return res.status(502).json({ error: 'The reader’s answer couldn’t be read. Try again.' }) }
+    if (data?.usage) { model = data.model; credits = claudeCredits(data.model, data.usage) }
     return res.status(200).json({ facts: out.facts || [], extras: out.extras || [], client: out.client || null, cut })
   } catch {
     return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' })
+  } finally {
+    await settle(c.hold, model, credits)
   }
 }

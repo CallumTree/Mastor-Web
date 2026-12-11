@@ -6,6 +6,7 @@
  * api/mcp.js must be the current build of server/mcp.
  */
 import http from 'node:http'
+process.env.SUPABASE_SECRET_KEY = 'sb_secret_test'
 import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import type { DiaryEntry, Job, ScopeItem, Valuation, Variation } from '../src/lib/types'
@@ -84,8 +85,8 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
     return user ? new Response(JSON.stringify(user)) : new Response('{"msg":"bad jwt"}', { status: 401 })
   }
   if (url.startsWith(SB + '/rest/v1/memberships')) return new Response(JSON.stringify([{ company_id: 'c1', role: url.includes('u2') ? 'operative' : 'director', companies: { name: 'Example Builders' } }]))
-  if (url.startsWith(SB + '/rest/v1/rpc/ai_check')) { hits.push('use_ai'); return new Response(JSON.stringify({ company: 'c1', plan: 'pilot', lane: 'normal' })) }
-  if (url.startsWith(SB + '/rest/v1/rpc/ai_spend')) { spentAi.push(JSON.parse(String(init?.body))); return new Response(null, { status: 204 }) }
+  if (url.startsWith(SB + '/rest/v1/rpc/ai_check')) { hits.push('use_ai'); return new Response(JSON.stringify({ company: 'c1', plan: 'pilot', lane: 'normal', hold: 9 })) }
+  if (url.startsWith(SB + '/rest/v1/rpc/ai_settle')) { spentAi.push({ ...JSON.parse(String(init?.body)), key: init.headers.apikey }); return new Response(null, { status: 204 }) }
   if (url.startsWith(SB + '/rest/v1/') && init.method === 'POST' && url.includes('on_conflict=id')) {   // a save: upsert into the fake tables
     const table = url.slice((SB + '/rest/v1/').length).split('?')[0], rows = JSON.parse(init.body), store = TABLES[table]() as any[]
     upserts.push({ table, rows })
@@ -200,6 +201,7 @@ const img = media.content.find((c: any) => c.type === 'image')
 ok(img && img.mimeType === 'image/jpeg' && Buffer.from(img.data, 'base64')[0] === 0xff, 'a photo comes back as an image to look at')
 ok(media.content.some((c: any) => /What was said: Number four masonry paint is finished\./.test(c.text ?? '')), 'a voice note is transcribed')
 ok(hits.filter(h => h === 'use_ai').length === 1 && patched?.data?.transcript === 'Number four masonry paint is finished.', 'counted as one AI read, and the transcript kept on the diary entry')
+ok(spentAi.length === 1 && spentAi[0].p_hold === 9 && spentAi[0].key === 'sb_secret_test', 'its hold is settled by the server key')
 ok(media.content.some((c: any) => /nope: no photo/.test(c.text ?? '')), 'an unknown id is said plainly')
 media = await call('office', 'view_site_media', { job: 'j1', entry_ids: ['d-voice'] })
 ok(hits.filter(h => h === 'gemini').length === 1 && /What was said/.test(media.content[0].text), 'second look: the kept transcript, no new read')

@@ -8,10 +8,12 @@ const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? ' 
 
 // ---- the endpoint
 process.env.ANTHROPIC_API_KEY = 'test-key'
+process.env.SUPABASE_SECRET_KEY = 'sb_secret_test'
 let sent: Record<string, any> = {}, headers: Record<string, string> = {}
 let reply: Record<string, unknown> = { content: [{ type: 'text', text: JSON.stringify({ facts: [{ category: 'Client', text: 'Start August 2026.', document: 'pci.pdf', page: 3, quote: 'Start: August 2026', properties: [] }], extras: [] }) }], stop_reason: 'end_turn' }
 globalThis.fetch = (async (url: string, init: { headers: Record<string, string>; body: string }) => {
-  if (String(url).includes('/rest/v1/rpc/use_ai')) return new Response('5', { status: 200 })
+  if (String(url).includes('/rest/v1/rpc/ai_check')) return new Response(JSON.stringify({ company: 'c1', plan: 'pilot', lane: 'normal', hold: 3 }), { status: 200 })
+  if (String(url).includes('/rest/v1/rpc/ai_settle')) return new Response(null, { status: 204 })
   sent = JSON.parse(init.body); headers = init.headers
   return new Response(JSON.stringify(reply), { status: 200 })
 }) as typeof fetch

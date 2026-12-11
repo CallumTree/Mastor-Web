@@ -69,9 +69,10 @@ ok(dueIds([day('b2', '2026-10-16', 9), day('b1', '2026-10-16', 3), { ...day('x',
 
 // ---- the endpoint
 process.env.ANTHROPIC_API_KEY = 'k'
+process.env.SUPABASE_SECRET_KEY = 'sb_secret_test'
 const calls: string[] = []
 let claude: any = null, gemini: any = null, storageAuth = '', batchReq: any = null
-let firm: any = { company: 'c1', plan: 'pilot', lane: 'normal' }
+let firm: any = { company: 'c1', plan: 'pilot', lane: 'normal', hold: 41 }
 let batch: { status: string; result: any } = { status: 'in_progress', result: null }
 const spent: any[] = []
 const answer = { model: 'claude-opus-5-5', stop_reason: 'end_turn', usage: { input_tokens: 20_000, output_tokens: 1_000 }, content: [{ type: 'text', text: JSON.stringify({ suggestions: [{ item: 'M2', kind: 'complete', lines: ['L1'], text: 'Done', property: '4', room: '', qty: null, unit: '', code: '', quote: 'number four front is painted', basis: 'said' }] }) }] }
@@ -79,11 +80,11 @@ const files: Record<string, { body: Uint8Array; type: string }> = { 'm-p1': { bo
 globalThis.fetch = (async (url: string, init: any) => {
   url = String(url)
   if (url.includes('/rpc/ai_check')) { calls.push('guard'); return new Response(JSON.stringify(firm), { status: 200 }) }
-  if (url.includes('/rpc/ai_spend')) { spent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }) }
+  if (url.includes('/rpc/ai_settle')) { spent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }) }
   if (url.endsWith('/v1/messages/batches')) { calls.push('batch'); batchReq = JSON.parse(init.body); return new Response(JSON.stringify({ id: 'msgbatch_abc123', processing_status: 'in_progress' }), { status: 200 }) }
   if (url.endsWith('/v1/messages/batches/msgbatch_abc123')) { calls.push('status'); return new Response(JSON.stringify({ id: 'msgbatch_abc123', processing_status: batch.status }), { status: 200 }) }
   if (url.endsWith('/v1/messages/batches/msgbatch_gone99')) return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404 })
-  if (url.endsWith('/v1/messages/batches/msgbatch_abc123/results')) { calls.push('results'); return new Response(['{"custom_id":"site-c9","result":{"type":"succeeded"}}', JSON.stringify({ custom_id: 'site-c1', result: batch.result })].join('\n'), { status: 200 }) }
+  if (url.endsWith('/v1/messages/batches/msgbatch_abc123/results')) { calls.push('results'); return new Response(['{"custom_id":"site-c9","result":{"type":"succeeded"}}', JSON.stringify({ custom_id: batchReq?.requests?.[0]?.custom_id ?? 'site-c1_41_200', result: batch.result })].join('\n'), { status: 200 }) }
   if (url.includes('/storage/v1/object/photos/c1/')) {
     calls.push('storage'); storageAuth = init.headers.authorization
     const id = decodeURIComponent(url.split('/').pop()!.replace('.jpg', '')); const f = files[id]
@@ -123,10 +124,10 @@ calls.length = 0; spent.length = 0
 r = await call(req)
 ok(r.status === 200 && r.json.pending === 'msgbatch_abc123' && !r.json.suggestions && calls.join() === 'guard,storage,storage,gemini,batch', 'read as a batch: the app gets an id to collect, not an answer')
 const sentReq = batchReq.requests[0]
-ok(sentReq.custom_id === 'site-c1' && sentReq.params.model === 'claude-opus-5-5' && sentReq.params.output_config.effort === 'high' && !('fallbacks' in sentReq.params), 'the batch is marked with the firm, so only that firm can collect it')
+ok(sentReq.custom_id === 'site-c1_41_200' && sentReq.params.model === 'claude-opus-5-5' && sentReq.params.output_config.effort === 'high' && !('fallbacks' in sentReq.params), 'the batch is marked with the firm, so only that firm can collect it')
 ok(r.json.transcripts.M2 === 'Number four front is painted.', 'the transcripts come back at once')
 // Gemini: 2,000 in at $1 + 200 out at $2.50 = $0.0025 → 0.2p
-ok(spent.length === 1 && spent[0].p_kind === 'site' && Math.abs(spent[0].p_credits - 0.2) < 0.001 && !spent[0].p_ref, 'the transcription’s real cost is written at once')
+ok(spent.length === 0, 'the hold stays until the batch is collected; the transcription’s cost (0.2) travels in the batch’s custom_id')
 calls.length = 0; spent.length = 0
 r = await call({ collect: 'msgbatch_abc123' })
 ok(r.status === 200 && r.json.pending === 'msgbatch_abc123' && calls.join() === 'guard,status', 'collected too soon: still pending, nothing charged')
@@ -134,7 +135,7 @@ batch = { status: 'ended', result: { type: 'succeeded', message: answer } }
 r = await call({ collect: 'msgbatch_abc123' })
 ok(r.status === 200 && r.json.suggestions.length === 1, 'collected once read: the suggestions')
 // Opus at half price: 20,000 × $4 + 1,000 × $20 = $0.10 → $0.05 → 4p
-ok(spent.length === 1 && spent[0].p_ref === 'msgbatch_abc123' && Math.abs(spent[0].p_credits - 4) < 0.001, 'charged at half price, once per batch (its id is the ledger’s ref)')
+ok(spent.length === 1 && spent[0].p_hold === 41 && spent[0].p_ref === 'msgbatch_abc123' && Math.abs(spent[0].p_credits - 4.2) < 0.001, 'hold settled at half price plus the transcription, once per batch (its id is the ledger’s ref)')
 firm = { company: 'c2', plan: 'pilot', lane: 'normal' }
 r = await call({ collect: 'msgbatch_abc123' })
 ok(r.status === 404, 'another firm can’t collect it')

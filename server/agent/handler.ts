@@ -21,7 +21,7 @@ import { signIn, type Ctx } from '../mcp/data'
 import { mastorServer } from '../mcp/tools'
 import { ukToday } from '../mcp/shared'
 // @ts-expect-error plain JS module shared with the other /api functions
-import { guard, aiCheck, spend, anthropicKey, MAX_BODY_CHARS, CLERK_MODEL, CLERK_DOC_MODEL } from '../../api/_guard.js'
+import { guard, aiCheck, settle, record, serverKey, anthropicKey, MAX_BODY_CHARS, CLERK_MODEL, CLERK_DOC_MODEL } from '../../api/_guard.js'
 // @ts-expect-error plain JS module shared with the other /api functions
 import { claudeCredits } from '../../api/_cost.js'
 
@@ -135,6 +135,7 @@ export default async function handler(req: Req, res: Res) {
   if (JSON.stringify(body).length > MAX_BODY_CHARS) return res.status(413).json({ error: 'This conversation has got too long. Start a new one.' })
   const key = anthropicKey() as string
   if (!key) return res.status(503).json({ error: 'Clerk isn’t set up yet: the Anthropic key is missing in Vercel.' })
+  if (!serverKey()) return res.status(503).json({ error: 'AI is switched off until setup is finished.' })   // never runs unmetered
 
   const ctx = token ? await signIn(token).catch(() => null) : null
   if (!ctx) return res.status(401).json({ error: 'Sign in to Mastor to use Clerk.' })
@@ -166,6 +167,7 @@ export default async function handler(req: Req, res: Res) {
   }
   // reading a document draws on the plan's AI allowance (checked once, the first time it happens in this request)
   let readingDoc = false
+  let docHold: number | null = null   // the reservation for reading a document, settled at the end of the request
   let mcp: Awaited<ReturnType<typeof connect>> | null = null
   try {
     mcp = await connect(ctx)
@@ -205,9 +207,10 @@ export default async function handler(req: Req, res: Res) {
       send({ type: 'status', text: call ? 'Thinking' : body.decision ? 'Carrying on' : 'Reading your question' })
       let model = modelFor(messages)
       if (model === CLERK_DOC_MODEL && !readingDoc) {
-        const c = await aiCheck(token, 'ask_doc') as { ok: boolean; error?: string }
+        const c = await aiCheck(token, 'ask_doc') as { ok: boolean; error?: string; hold?: number | null }
         if (!c.ok) return send({ type: 'error', error: c.error ?? 'Clerk can’t read documents just now.', messages })
         readingDoc = true
+        docHold = c.hold ?? null
       }
       let r = await ask(model)
       tally(model, r.usage)
@@ -233,7 +236,12 @@ export default async function handler(req: Req, res: Res) {
   } finally {
     if (Object.keys(used).length) console.info(JSON.stringify({ clerk: used }))
     // the capable model's share counts against the allowance when it read a document; everyday questions are fair use
-    for (const [model, t] of Object.entries(used)) await spend(token, readingDoc && model === CLERK_DOC_MODEL ? 'ask_doc' : 'ask', model, t.credits)
+    // reading a document settles its hold (at 0 if nothing was used); everyday questions are recorded for the firm
+    if (docHold != null) await settle(docHold, CLERK_DOC_MODEL, used[CLERK_DOC_MODEL as string]?.credits ?? 0)
+    for (const [model, t] of Object.entries(used)) {
+      if (readingDoc && model === CLERK_DOC_MODEL) continue
+      await record(ctx.companyId, 'ask', model, t.credits)
+    }
     await mcp?.close().catch(() => {})
     res.end()
   }

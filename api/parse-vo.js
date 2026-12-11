@@ -5,7 +5,7 @@
  */
 export const config = { maxDuration: 120 }
 
-import { guard, spend, bearer, anthropicKey } from './_guard.js'
+import { guard, settle, anthropicKey } from './_guard.js'
 import { claudeCredits } from './_cost.js'
 
 export const PROMPT = `This is a UK local-authority variation instruction / works order / site instruction sent to a building contractor.
@@ -36,15 +36,18 @@ export default async function handler(req, res) {
   if (b?.kind === 'image' && b.data) doc = { type: 'image', source: { type: 'base64', media_type: b.mediaType || 'image/jpeg', data: b.data } }
   else if (b?.kind === 'pdf' && b.data) doc = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b.data } }
   else return res.status(400).json({ error: 'No document received.' })
-  if (!(await guard(req, res, 'vo'))) return
+  const c = await guard(req, res, 'vo')
+  if (!c) return
+  let model = '', credits = 0   // the hold settles at what a good read cost, or 0
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5', max_tokens: 4000, messages: [{ role: 'user', content: [doc, { type: 'text', text: PROMPT }] }] }),
     })
     const data = await r.json()
-    if (data?.usage) await spend(bearer(req), 'vo', data.model, claudeCredits(data.model, data.usage))
     if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
+    if (data?.usage) { model = data.model; credits = claudeCredits(data.model, data.usage) }
     return res.status(200).json({ text: (data.content || []).filter(x => x.type === 'text').map(x => x.text).join('\n') })
   } catch { return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' }) }
+  finally { await settle(c.hold, model, credits) }
 }

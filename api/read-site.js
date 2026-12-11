@@ -9,12 +9,14 @@
  *  4. The reading goes through Anthropic's Message Batches API at half price: suggestions already wait
  *     for a person, so an answer within the hour is as good as one now. The app collects it later with
  *     { collect: id } (src/lib/autoRead.ts). SITE_READ_NOW=1 in Vercel reads at once, at full price.
- * What each read really cost is written to the firm's AI ledger (api/_cost.js).
+ * Every read is reserved first (guard → a hold in the firm's AI ledger) and settled by the server at what it really cost
+ * (api/_cost.js): Claude and the transcription together, on one hold. Whatever goes wrong, the hold is settled (at the cost so far).
+ * A batch carries its hold in its custom_id (site-<company>_<hold>_<transcription in thousandths of a credit>); collect settles it.
  * Body: { companyId, items: [{ key, kind, mediaId, note, room, date }], lines: [{ key, text, claimed }], vos: [text] }
  * Returns: { transcripts: { key: text }, pending: batch id, failed: { key: reason } } (or suggestions, read at once)
  * Body { collect: id } returns { pending: id } while it's being read, then { suggestions }, or { again: true } to read afresh.
  */
-import { guard, aiCheck, spend, bearer, SB_URL, SB_KEY, anthropicKey, geminiKey } from './_guard.js'
+import { guard, aiCheck, settle, bearer, SB_URL, SB_KEY, anthropicKey, geminiKey } from './_guard.js'
 import { claudeCredits, geminiCredits } from './_cost.js'
 
 export const config = { maxDuration: 300 }
@@ -109,12 +111,19 @@ async function collect(req, res, id, key) {
     if (batch.processing_status !== 'ended') return res.status(200).json({ pending: id })
     const r = await fetch(`${ANTHROPIC}/messages/batches/${id}/results`, { headers: anthropicHeaders(key) })
     if (!r.ok) return res.status(502).json({ error: `Couldn’t collect the read (${r.status}). It’s tried again shortly.` })
-    const mine = (await r.text()).split('\n').map(l => { try { return JSON.parse(l) } catch { return null } }).find(l => l?.custom_id === `site-${c.company}`)
+    const rows = (await r.text()).split('\n').map(l => { try { return JSON.parse(l) } catch { return null } })
+    const mine = rows.find(l => typeof l?.custom_id === 'string' && (l.custom_id === `site-${c.company}` || l.custom_id.startsWith(`site-${c.company}_`)))
     if (!mine) return res.status(404).json({ error: 'That read isn’t one of your company’s.' })
-    if (mine.result?.type !== 'succeeded') return res.status(200).json({ again: true })
+    const [, holdPart, heardPart] = mine.custom_id.slice(`site-${c.company}`.length).split('_')
+    const hold = /^\d+$/.test(holdPart ?? '') ? Number(holdPart) : null
+    const heard = /^\d+$/.test(heardPart ?? '') ? Number(heardPart) / 1000 : 0   // the transcription, paid when the batch was sent
+    if (mine.result?.type !== 'succeeded') { await settle(hold, GEMINI_MODEL, heard); return res.status(200).json({ again: true }) }
     const m = mine.result.message
-    await spend(token, 'site', m.model, claudeCredits(m.model, m.usage, { batch: true }), id)
-    return res.status(200).json(answer(m))
+    const out = answer(m)
+    // a read that gave nothing usable costs only the transcription; one that did, the whole of it, once per batch
+    if (out.error) await settle(hold, GEMINI_MODEL, heard)
+    else await settle(hold, m.model, claudeCredits(m.model, m.usage, { batch: true }) + heard, id)
+    return res.status(200).json(out)
   } catch {
     return res.status(502).json({ error: 'Could not reach the AI service. It’s tried again shortly.' })
   }
@@ -134,58 +143,66 @@ export default async function handler(req, res) {
   if (!c) return
   const token = bearer(req)
 
-  const transcripts = {}, failed = {}, content = []
-  let heard = 0
-  for (const it of items) {
-    const head = captureHead(it)
-    if (it.kind === 'day' || it.kind === 'note' || !it.mediaId) { content.push({ type: 'text', text: `${head}\nWritten note: ${it.note}\n</capture>` }); continue }
-    const file = await download(body.companyId, it.mediaId, token)
-    if (!file) { failed[it.key] = 'A capture hasn’t finished uploading yet — wait for “Synced”, then read again.'; continue }
-    try {
-      if (it.kind === 'photo') {
-        content.push({ type: 'text', text: `${head}${it.note ? `\nCaption: ${it.note}` : ''}` })
-        content.push({ type: 'image', source: { type: 'base64', media_type: file.type.startsWith('image/') ? file.type : 'image/jpeg', data: file.bytes.toString('base64') } })
-        content.push({ type: 'text', text: '</capture>' })
-      } else {
-        const mime = it.kind === 'voice' ? 'audio/wav' : (file.type.startsWith('video/') ? file.type : 'video/mp4')
-        const t = await transcribe(file.bytes, mime, geminiKey())
-        transcripts[it.key] = t.text
-        heard += t.credits
-        content.push({ type: 'text', text: transcriptBlock(it, t.text) })
+  // the hold settles in `finally` at what this read cost (transcription so far, plus Claude's when it answered), unless
+  // a batch took it over
+  let heard = 0, claude = 0, model = GEMINI_MODEL, batched = false
+  try {
+    const transcripts = {}, failed = {}, content = []
+    for (const it of items) {
+      const head = captureHead(it)
+      if (it.kind === 'day' || it.kind === 'note' || !it.mediaId) { content.push({ type: 'text', text: `${head}\nWritten note: ${it.note}\n</capture>` }); continue }
+      const file = await download(body.companyId, it.mediaId, token)
+      if (!file) { failed[it.key] = 'A capture hasn’t finished uploading yet — wait for “Synced”, then read again.'; continue }
+      try {
+        if (it.kind === 'photo') {
+          content.push({ type: 'text', text: `${head}${it.note ? `\nCaption: ${it.note}` : ''}` })
+          content.push({ type: 'image', source: { type: 'base64', media_type: file.type.startsWith('image/') ? file.type : 'image/jpeg', data: file.bytes.toString('base64') } })
+          content.push({ type: 'text', text: '</capture>' })
+        } else {
+          const mime = it.kind === 'voice' ? 'audio/wav' : (file.type.startsWith('video/') ? file.type : 'video/mp4')
+          const t = await transcribe(file.bytes, mime, geminiKey())
+          transcripts[it.key] = t.text
+          heard += t.credits
+          content.push({ type: 'text', text: transcriptBlock(it, t.text) })
+        }
+      } catch (e) { failed[it.key] = `Couldn’t transcribe a ${it.kind} (${e.message}). It stays unread — try again later.` }
+    }
+    if (!content.length) return res.status(200).json({ transcripts, suggestions: [], failed })
+    content.push(scopeBlock(body.lines, body.vos))
+
+    // past the plan's allowance, Jupiter's economy lane reads with less effort
+    const params = { model: CLAUDE_MODEL, max_tokens: 16000, output_config: { effort: c.lane === 'economy' ? 'medium' : 'high', format: { type: 'json_schema', schema: SCHEMA } }, system: SYSTEM, messages: [{ role: 'user', content }] }
+
+    // half price through a batch, once the database can say whose read it is (v8)
+    if (c.company && process.env.SITE_READ_NOW !== '1') {
+      try {
+        // the firm, the hold and what the transcription cost, so collect can settle it all (custom_id allows letters, digits, - and _ only)
+        const custom_id = `site-${c.company}${c.hold != null ? `_${c.hold}_${Math.round(heard * 1000)}` : ''}`
+        const r = await fetch(`${ANTHROPIC}/messages/batches`, { method: 'POST', headers: anthropicHeaders(key), body: JSON.stringify({ requests: [{ custom_id, params }] }) })
+        const d = await r.json()
+        if (!r.ok || !d?.id) return res.status(502).json({ error: d?.error?.message || `AI request failed (${r.status})` })
+        batched = c.hold != null   // collect settles it
+        return res.status(200).json({ transcripts, pending: d.id, failed })
+      } catch {
+        return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' })
       }
-    } catch (e) { failed[it.key] = `Couldn’t transcribe a ${it.kind} (${e.message}). It stays unread — try again later.` }
-  }
-  if (heard) await spend(token, 'site', GEMINI_MODEL, heard)
-  if (!content.length) return res.status(200).json({ transcripts, suggestions: [], failed })
-  content.push(scopeBlock(body.lines, body.vos))
-
-  // past the plan's allowance, Jupiter's economy lane reads with less effort
-  const params = { model: CLAUDE_MODEL, max_tokens: 16000, output_config: { effort: c.lane === 'economy' ? 'medium' : 'high', format: { type: 'json_schema', schema: SCHEMA } }, system: SYSTEM, messages: [{ role: 'user', content }] }
-
-  // half price through a batch, once the database can say whose read it is (v8)
-  if (c.company && process.env.SITE_READ_NOW !== '1') {
+    }
     try {
-      const r = await fetch(`${ANTHROPIC}/messages/batches`, { method: 'POST', headers: anthropicHeaders(key), body: JSON.stringify({ requests: [{ custom_id: `site-${c.company}`, params }] }) })
-      const d = await r.json()
-      if (!r.ok || !d?.id) return res.status(502).json({ error: d?.error?.message || `AI request failed (${r.status})` })
-      return res.status(200).json({ transcripts, pending: d.id, failed })
+      const r = await fetch(`${ANTHROPIC}/messages`, {
+        method: 'POST',
+        headers: { ...anthropicHeaders(key), 'anthropic-beta': 'server-side-fallback-2026-07-01' },
+        body: JSON.stringify({ ...params, fallbacks: 'default' }),
+      })
+      const data = await r.json()
+      if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
+      const out = answer(data)
+      if (out.error) return res.status(502).json({ error: out.error })
+      if (data?.usage) { model = data.model; claude = claudeCredits(data.model, data.usage) }
+      return res.status(200).json({ transcripts, suggestions: out.suggestions, failed })
     } catch {
       return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' })
     }
-  }
-  try {
-    const r = await fetch(`${ANTHROPIC}/messages`, {
-      method: 'POST',
-      headers: { ...anthropicHeaders(key), 'anthropic-beta': 'server-side-fallback-2026-07-01' },
-      body: JSON.stringify({ ...params, fallbacks: 'default' }),
-    })
-    const data = await r.json()
-    if (data?.usage) await spend(token, 'site', data.model, claudeCredits(data.model, data.usage))
-    if (!r.ok) return res.status(502).json({ error: data?.error?.message || `AI request failed (${r.status})` })
-    const out = answer(data)
-    if (out.error) return res.status(502).json({ error: out.error })
-    return res.status(200).json({ transcripts, suggestions: out.suggestions, failed })
-  } catch {
-    return res.status(502).json({ error: 'Could not reach the AI service. Check signal and try again.' })
+  } finally {
+    if (!batched) await settle(c.hold, model, claude + heard)
   }
 }

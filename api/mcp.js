@@ -31071,6 +31071,8 @@ var SB_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "https
 var SB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_BrmA2y4zsAablFTqNCWvPA_thOHgiGf";
 var envKey = (name) => (process.env[name] || "").trim().replace(/^["']|["']$/g, "").trim();
 var geminiKey = () => envKey("GEMINI_API_KEY");
+var serverKey = () => envKey("SUPABASE_SECRET_KEY");
+var OFF = "AI is switched off until setup is finished.";
 var CLERK_MODEL = process.env.ANTHROPIC_AGENT_MODEL || "claude-haiku-5-5";
 var CLERK_DOC_MODEL = process.env.ANTHROPIC_AGENT_DOC_MODEL || "claude-opus-5-5";
 var FEATURE = { site: "Reading site captures", vo: "The VO ticket reader", ask: "Clerk", ask_doc: "Clerk", media: "Voice and video through the Claude connector", pack: "Reading the client\u2019s pack", boq: "Reading scanned schedules" };
@@ -31082,49 +31084,51 @@ var rpc = (fn, token, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
 var missing = (r, e) => r.status === 404 || e?.code === "PGRST202";
 async function aiCheck(token, kind) {
   if (!token) return { ok: false, status: 401, error: "Sign in to Mastor to use document reading." };
+  if (!serverKey()) return { ok: false, status: 503, error: OFF };
   let r, e;
   try {
     r = await rpc("ai_check", token, { p_kind: kind });
     if (r.ok) {
       const d = await r.json().catch(() => ({}));
-      return { ok: true, company: d?.company ?? null, plan: d?.plan ?? null, lane: d?.lane ?? "normal" };
+      const hold = Number(d?.hold);
+      return { ok: true, company: d?.company ?? null, plan: d?.plan ?? null, lane: d?.lane ?? "normal", hold: d?.hold != null && Number.isFinite(hold) ? hold : null };
     }
     e = await r.json().catch(() => ({}));
-    if (missing(r, e)) {
-      if (kind === "collect") return { ok: true, company: null, plan: null, lane: "normal" };
-      r = await rpc("use_ai", token, { p_kind: kind });
-      if (r.ok) return { ok: true, company: null, plan: null, lane: "normal" };
-      e = await r.json().catch(() => ({}));
-    }
   } catch {
     return { ok: false, status: 503, error: "Couldn\u2019t check your sign-in. Check signal and try again." };
   }
   const msg = String(e?.message || ""), hint = /^\d+$/.test(String(e?.hint)) ? String(e.hint) : "";
   if (r.status === 401 || /jwt|not signed in/i.test(msg)) return { ok: false, status: 401, error: "Your sign-in has expired \u2014 sign in again and retry." };
   if (/no company/.test(msg)) return { ok: false, status: 403, error: "Set up or join a company before reading documents." };
-  if (/ai_plan/.test(msg)) return { ok: false, status: 403, error: `${FEATURE[kind] ?? "This"} isn\u2019t on your plan. It comes with Minerva and Jupiter.` };
+  if (/ai_plan/.test(msg)) {
+    if (e?.hint === "none") return { ok: false, status: 403, error: "AI reading switches on when you join as a founder or choose a plan. Everything else works as normal." };
+    return { ok: false, status: 403, error: `${FEATURE[kind] ?? "This"} isn\u2019t on your plan. It comes with Minerva and Jupiter.` };
+  }
   if (/ai_month_reads/.test(msg)) return { ok: false, status: 429, error: `Your company has used this month\u2019s ${hint || ""} document reads. They start again on the 1st, or enter the lines by hand.`.replace("  ", " ") };
   if (/ai_month/.test(msg)) return { ok: false, status: 429, error: "Your company has used this month\u2019s AI allowance. AI reading starts again on the 1st; everything else carries on as normal." };
   if (/ai_daily_credits/.test(msg)) return { ok: false, status: 429, error: "Your company has done the most AI reading for one day. It starts again at midnight; everything else carries on as normal." };
+  if (/ai_daily_reads/.test(msg)) return { ok: false, status: 429, error: "That's the most AI reading for one day. It starts again at midnight." };
   if (/ai_daily_questions/.test(msg)) return { ok: false, status: 429, error: `Your company has asked Clerk ${hint || "the most"} questions today, the most for one day. Clerk is back at midnight.` };
-  if (/ai_daily_limit/.test(msg)) {
-    const n = hint ? `all ${hint} of today\u2019s` : "today\u2019s";
-    return { ok: false, status: 429, error: `Your company has used ${n} document reads. It resets at midnight \u2014 or enter the lines by hand.` };
-  }
-  if (missing(r, e)) {
-    return { ok: false, status: 503, error: "Document reading is switched off until the database update is run (supabase/schema.sql)." };
-  }
+  if (missing(r, e)) return { ok: false, status: 503, error: "Document reading is switched off until the database update is run (supabase/schema.sql)." };
   return { ok: false, status: 503, error: "Couldn\u2019t check your sign-in right now. Try again in a minute." };
 }
-async function spend(token, kind, model, credits, ref) {
-  if (!token || !(credits > 0)) return;
+var asServer = (fn, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+  method: "POST",
+  headers: { apikey: serverKey(), authorization: `Bearer ${serverKey()}`, "content-type": "application/json" },
+  body: JSON.stringify(body)
+});
+var clean = (n) => Number.isFinite(n) && n > 0 ? Math.min(n, 1e4) : 0;
+async function settle2(hold, model, credits, ref) {
+  if (hold == null) return;
+  const cost = clean(credits);
   try {
-    const r = await rpc("ai_spend", token, { p_kind: kind, p_model: String(model || ""), p_credits: Math.min(credits, 1e4), p_ref: ref ?? null });
-    if (!r.ok && r.status !== 404) console.warn("ai_spend", r.status, await r.text().catch(() => ""));
+    if (!serverKey()) throw new Error("no server key");
+    const r = await asServer("ai_settle", { p_hold: hold, p_model: String(model || ""), p_credits: cost, p_ref: ref ?? null });
+    if (!r.ok) console.warn("ai_settle", r.status, await r.text().catch(() => ""));
   } catch (e) {
-    console.warn("ai_spend", e?.message);
+    console.warn("ai_settle", e?.message);
   }
-  console.info(JSON.stringify({ ai: { kind, model, credits, ...ref ? { ref } : {} } }));
+  console.info(JSON.stringify({ ai: { hold, model, credits: cost, ...ref ? { ref } : {} } }));
 }
 
 // server/mcp/data.ts
@@ -31194,8 +31198,8 @@ async function media(ctx, mediaId) {
 }
 async function useAi(ctx, kind) {
   const c = await aiCheck(ctx.token, kind);
-  if (c.ok) return;
-  if (c.status === 429 || c.status === 403) throw new Error(c.error);
+  if (c.ok) return c.hold ?? null;
+  if (c.status === 429 || c.status === 403 || c.status === 503) throw new Error(c.error);
   throw new Error("Couldn\u2019t start a transcription just now \u2014 try again in a minute.");
 }
 async function saveTranscript(ctx, entry, transcript) {
@@ -40181,17 +40185,20 @@ What was said: ${e.transcript}` });
       out.push({ type: "text", text: `${head(e)}: not uploaded from the phone yet (it syncs when the phone has signal).` });
       continue;
     }
+    let hold = null, cost = 0;
     try {
-      await useAi(ctx, "media");
+      hold = await useAi(ctx, "media");
       const mime = e.type === "voice" ? "audio/wav" : f.type.startsWith("video/") ? f.type : "video/mp4";
       const heard = await transcribe(f.bytes, mime, key);
-      await spend(ctx.token, "media", GEMINI_MODEL, heard.credits);
+      cost = heard.credits;
       const t = String(heard.text).trim();
       await saveTranscript(ctx, e, t);
       out.push({ type: "text", text: `${head(e)}
 What was said: ${t}` });
     } catch (x) {
       out.push({ type: "text", text: `${head(e)}: couldn\u2019t be transcribed (${x.message}).` });
+    } finally {
+      await settle2(hold, GEMINI_MODEL, cost);
     }
   }
   return out;

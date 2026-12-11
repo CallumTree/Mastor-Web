@@ -8,7 +8,7 @@ import { media, saveTranscript, useAi, type Ctx } from './data'
 // @ts-expect-error plain JS modules shared with the other /api functions
 import { transcribe, GEMINI_MODEL } from '../../api/read-site.js'
 // @ts-expect-error plain JS module
-import { geminiKey, spend } from '../../api/_guard.js'
+import { geminiKey, settle } from '../../api/_guard.js'
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
 
@@ -30,16 +30,19 @@ export async function siteMedia(ctx: Ctx, diary: DiaryEntry[], ids: string[]): P
     if (!key) { out.push({ type: 'text', text: `${head(e)}: can’t be transcribed — voice and video reading isn’t set up (GEMINI_API_KEY in Vercel).` }); continue }
     const f = await media(ctx, e.mediaId)
     if (!f) { out.push({ type: 'text', text: `${head(e)}: not uploaded from the phone yet (it syncs when the phone has signal).` }); continue }
+    let hold: number | null = null, cost = 0
     try {
-      await useAi(ctx, 'media')
+      hold = await useAi(ctx, 'media')
       const mime = e.type === 'voice' ? 'audio/wav' : (f.type.startsWith('video/') ? f.type : 'video/mp4')
       const heard = await transcribe(f.bytes, mime, key) as { text: string; credits: number }
-      await spend(ctx.token, 'media', GEMINI_MODEL, heard.credits)
+      cost = heard.credits
       const t = String(heard.text).trim()
       await saveTranscript(ctx, e, t)
       out.push({ type: 'text', text: `${head(e)}\nWhat was said: ${t}` })
     } catch (x) {
       out.push({ type: 'text', text: `${head(e)}: couldn’t be transcribed (${(x as Error).message}).` })
+    } finally {
+      await settle(hold, GEMINI_MODEL, cost)   // what the clip really cost, or 0 if it failed
     }
   }
   return out
