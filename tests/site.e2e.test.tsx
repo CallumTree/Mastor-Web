@@ -18,7 +18,7 @@ import type { JobAlert } from '../src/lib/alerts'
 import type { Job } from '../src/lib/types'
 
 const click = (el: Element) => fireEvent.click(el)
-const job = (o: Partial<Job> = {}): Job => ({ id: 'js', name: 'Windsor Road', client: 'Example Council', address: '4 Windsor Road', contractRef: '', poNumber: '', contractValue: 12500, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1, ...o }) as Job
+const job = (o: Partial<Job> = {}): Job => ({ id: 'js', name: 'Ash Grove Road', client: 'Example Council', address: '4 Ash Grove Road', contractRef: '', poNumber: '', contractValue: 12500, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1, ...o }) as Job
 /** The phone kept this job (and its last tab) from yesterday; the app is opened cold at /app. */
 const lastUsed = (id: string, tab = 'scope') => localStorage.setItem('mastor.place', JSON.stringify({ job: id, tabs: { [id]: tab } }))
 const wide = (on: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width') ? !on : false, media: q, addEventListener() {}, removeEventListener() {} }))
@@ -36,11 +36,11 @@ describe('site screen', () => {
     wide(false)
     await db.putJob(job())
     // two things for site (no scope yet; a late to-do) and money ones (no PO) the site screen doesn't carry
-    await db.putDiary({ id: 't1', jobId: 'js', date: '2020-01-02', type: 'todo', note: 'Meet Dave about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1 } as never)
+    await db.putDiary({ id: 't1', jobId: 'js', date: '2020-01-02', type: 'todo', note: 'Meet Sam about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1 } as never)
     lastUsed('js')
     render(<App />)
     const talk = await screen.findByRole('button', { name: 'Tap to talk' })
-    expect(screen.getByText('Windsor Road')).toBeTruthy()
+    expect(screen.getByText('Ash Grove Road')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Dayworks/ })).toBeTruthy()
     expect(screen.getByText('Photo')).toBeTruthy()
     expect(new URLSearchParams(location.search).get('tab')).toBe('site')
@@ -72,7 +72,7 @@ describe('site screen', () => {
     // Change → the jobs list
     cleanup(); render(<App />)
     click(await screen.findByRole('button', { name: /Change/ }))
-    await screen.findByRole('button', { name: /Windsor Road/ })
+    await screen.findByRole('button', { name: /Ash Grove Road/ })
     expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
   })
 
@@ -115,7 +115,7 @@ describe('site screen', () => {
     wide(false)
     await db.putJob(job())
     render(<App />)
-    await screen.findByRole('button', { name: /Windsor Road/ })
+    await screen.findByRole('button', { name: /Ash Grove Road/ })
     expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
   })
 
@@ -135,7 +135,7 @@ describe('site screen', () => {
     wide(false)
     await db.putJob(job({ poNumber: 'PO1' }))
     render(<App />)
-    click(await screen.findByRole('button', { name: /Windsor Road/ }))
+    click(await screen.findByRole('button', { name: /Ash Grove Road/ }))
     click(await screen.findByRole('button', { name: 'Capture' }))
     await screen.findByRole('button', { name: 'Tap to talk' })
     expect(screen.queryByText(/^Capture · /)).toBeNull()   // no menu: the site tab is the capture

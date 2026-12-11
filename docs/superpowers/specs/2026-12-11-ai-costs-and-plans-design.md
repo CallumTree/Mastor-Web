@@ -32,7 +32,7 @@ Billing/Stripe (piece 4); roles enforced in the database (piece 5); sync and inv
 - **Fixtures (committed under `tests/cost-fixtures/`):**
   - a real council job pack (PDF, uploaded at run time) for the pack read.
   - Full Spec Sheet PDF for the BoQ read.
-  - VO11284.pdf for the VO read.
+  - VO-1001.pdf for the VO read.
   - 8 site captures, each a short written transcript in Callum's voice plus 0–2 photos: complete lines, a clear VO (rotten joists), "half done" (must NOT complete), a two-house ambiguity (must not guess), a note-only event.
   - Expected answers, written by Callum or confirmed by him, for scoring.
   - Transcription cost is computed from Gemini's per-second audio rate × typical clip length (no audio fixtures).

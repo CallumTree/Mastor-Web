@@ -22,7 +22,7 @@ const today = dayKey()
 const ago = (d: number) => addDays(today, -d)
 const at = (d: number) => now - d * DAY
 
-export const IDS = { college: 'job-college-park', windsor: 'job-windsor-road', preselly: 'job-preselly-road' }
+export const IDS = { bryn: 'job-bryn-terrace', ash: 'job-ash-grove-road', harbour: 'job-harbour-view' }
 
 const job = (o: Partial<Job> & Pick<Job, 'id' | 'name' | 'contractValue'>): Job => ({
   client: 'Example Council', address: '', contractRef: '', poNumber: '', uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: now - 60 * DAY, ...o,
@@ -58,64 +58,64 @@ async function seed(role: string) {
     throw new Error('this browser holds real Mastor data, so the preview will not wipe it. Open preview.html in a separate browser profile or a private window.')
   await wipeLocal()
   await meta.set(SEEDED, true)
-  const { college, windsor, preselly } = IDS
+  const { bryn, ash, harbour } = IDS
 
-  // 32 College Park: £40,159.68 contract; BoQ with uplifts is £3,555.49 over it; VAL I agreed, not yet invoiced
-  await db.putJob(job({ id: college, name: '32 College Park', address: 'Neyland, Milford Haven', contractRef: 'CP/2026/32', poNumber: 'PO-48213', contractValue: 40159.68 }))
+  // 14 Bryn Terrace: £40,159.68 contract; BoQ with uplifts is £3,555.49 over it; VAL I agreed, not yet invoiced
+  await db.putJob(job({ id: bryn, name: '14 Bryn Terrace', address: 'Northbrook, Eastfield', contractRef: 'JOB-0003', poNumber: 'PO-2001', contractValue: 40159.68 }))
   for (const s of [
-    line(college, 1, '0412A', 'Scaffold: erect, maintain and strike', 'External', 1, 'ITEM', 4315.09, 'val-college-1'),
-    line(college, 2, '0620B', 'Strip and re-felt flat roof', 'Roof', 42, 'M2', 148.90, 'val-college-1'),
-    line(college, 3, '0644C', 'Replace fascia and soffit, PVC', 'External', 36, 'M', 98.45, 'val-college-1'),
-    line(college, 4, '1105D', 'Kitchen strip out and refit', 'Kitchen', 1, 'ITEM', 11250.00),
-    line(college, 5, '1210E', 'Bathroom refit, level-access shower', 'Bathroom', 1, 'ITEM', 7840.50),
-    line(college, 6, '1450F', 'Rewire and new consumer unit', 'Whole house', 1, 'ITEM', 5295.58),
-    line(college, 7, '1801G', 'Decorate throughout, two coats', 'Whole house', 160, 'M2', 32.60),
+    line(bryn, 1, '0412A', 'Scaffold: erect, maintain and strike', 'External', 1, 'ITEM', 4315.09, 'val-bryn-1'),
+    line(bryn, 2, '0620B', 'Strip and re-felt flat roof', 'Roof', 42, 'M2', 148.90, 'val-bryn-1'),
+    line(bryn, 3, '0644C', 'Replace fascia and soffit, PVC', 'External', 36, 'M', 98.45, 'val-bryn-1'),
+    line(bryn, 4, '1105D', 'Kitchen strip out and refit', 'Kitchen', 1, 'ITEM', 11250.00),
+    line(bryn, 5, '1210E', 'Bathroom refit, level-access shower', 'Bathroom', 1, 'ITEM', 7840.50),
+    line(bryn, 6, '1450F', 'Rewire and new consumer unit', 'Whole house', 1, 'ITEM', 5295.58),
+    line(bryn, 7, '1801G', 'Decorate throughout, two coats', 'Whole house', 160, 'M2', 32.60),
   ]) await db.putScope(s)
-  const v1: Valuation = { id: 'val-college-1', jobId: college, number: 1, status: 'Issued', createdAt: at(30), issuedAt: at(24), review: { sentAt: at(24), rounds: 1, agreedAt: at(18) } }
+  const v1: Valuation = { id: 'val-bryn-1', jobId: bryn, number: 1, status: 'Issued', createdAt: at(30), issuedAt: at(24), review: { sentAt: at(24), rounds: 1, agreedAt: at(18) } }
   await db.putValuation(v1)
-  await db.putVariation(vo(college, 1, { description: 'Replace rotten joists found under bathroom floor', room: 'Bathroom', qty: 12, unit: 'M', reason: 'Found on strip out; not in the BoQ' }))
-  await db.putVariation(vo(college, 2, { description: 'Extra radiator and pipework to rear bedroom', room: 'Bedroom 2', rate: 385, unit: 'NO', code: '1510K', reason: 'Instructed on site by the client' }))
+  await db.putVariation(vo(bryn, 1, { description: 'Replace rotten joists found under bathroom floor', room: 'Bathroom', qty: 12, unit: 'M', reason: 'Found on strip out; not in the BoQ' }))
+  await db.putVariation(vo(bryn, 2, { description: 'Extra radiator and pipework to rear bedroom', room: 'Bedroom 2', rate: 385, unit: 'NO', code: '1510K', reason: 'Instructed on site by the client' }))
   for (const d of [
-    day(college, ago(0), 'First fix electrics started upstairs. Kitchen units delivered, stored in the garage.', 3, 'Overcast'),
-    day(college, ago(1), 'Felt laid to the flat roof, edges to be finished tomorrow. Joists exposed under the bathroom floor: photographed.', 4, 'Dry'),
-    day(college, ago(2), 'Scaffold altered at the gable for the fascia work.', 3, 'Showers'),
-    todo(college, 'todo-college-1', ago(5), 'Meet the client about the bathroom floor'),
-    todo(college, 'todo-college-2', addDays(today, 2), 'Order the shower tray'),
-    event(college, 'event-college-1', addDays(today, 3), 'Kitchen refit starts'),
+    day(bryn, ago(0), 'First fix electrics started upstairs. Kitchen units delivered, stored in the garage.', 3, 'Overcast'),
+    day(bryn, ago(1), 'Felt laid to the flat roof, edges to be finished tomorrow. Joists exposed under the bathroom floor: photographed.', 4, 'Dry'),
+    day(bryn, ago(2), 'Scaffold altered at the gable for the fascia work.', 3, 'Showers'),
+    todo(bryn, 'todo-bryn-1', ago(5), 'Meet the client about the bathroom floor'),
+    todo(bryn, 'todo-bryn-2', addDays(today, 2), 'Order the shower tray'),
+    event(bryn, 'event-bryn-1', addDays(today, 3), 'Kitchen refit starts'),
   ]) await db.putDiary(d)
   for (const [i, note] of ['Joists under the bathroom floor, rotten at the wall plate', 'Felt laid, east slope'].entries()) {
-    const mediaId = `photo-college-${i}`
+    const mediaId = `photo-bryn-${i}`
     await db.putPhoto(mediaId, await fakePhoto(i))
-    await db.putDiary({ id: `diary-photo-college-${i}`, jobId: college, date: ago(1), type: 'photo', note, labour: null, weather: '', mediaId, originalMediaId: null, room: i ? 'Roof' : 'Bathroom', voId: null, createdAt: at(1) + i })
+    await db.putDiary({ id: `diary-photo-bryn-${i}`, jobId: bryn, date: ago(1), type: 'photo', note, labour: null, weather: '', mediaId, originalMediaId: null, room: i ? 'Roof' : 'Bathroom', voId: null, createdAt: at(1) + i })
   }
-  await db.putDiary({ id: 'note-college-1', jobId: college, date: ago(10), type: 'note', note: 'Client prefers calls after 4pm. Key is with the neighbour at number 30.', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, category: 'Client', pinned: true, createdAt: at(10) })
+  await db.putDiary({ id: 'note-bryn-1', jobId: bryn, date: ago(10), type: 'note', note: 'Client prefers calls after 4pm. Key is with the neighbour at number 30.', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, category: 'Client', pinned: true, createdAt: at(10) })
 
-  // Windsor Road: £159,310.47, no PO yet; VAL I paid; VAL II late with work ticked in
-  await db.putJob(job({ id: windsor, name: 'Windsor Road', address: '4 to 12 Windsor Road', contractRef: 'WR/2026/09', poNumber: '', contractValue: 159310.47, createdAt: now - 120 * DAY }))
+  // Ash Grove Road: £159,310.47, no PO yet; VAL I paid; VAL II late with work ticked in
+  await db.putJob(job({ id: ash, name: 'Ash Grove Road', address: '4 to 12 Ash Grove Road', contractRef: 'JOB-0004', poNumber: '', contractValue: 159310.47, createdAt: now - 120 * DAY }))
   for (const s of [
-    line(windsor, 1, '0105A', 'Strip out and make good', 'All flats', 1, 'ITEM', 38500.00, 'val-windsor-1'),
-    line(windsor, 2, '0210B', 'New windows and doors, double glazed', 'External', 220, 'M2', 112.35, 'val-windsor-2'),
-    line(windsor, 3, '0340C', 'Replaster walls and ceilings', 'All flats', 1, 'ITEM', 42000.00),
-    line(windsor, 4, '0455D', 'New kitchens, supply and fit', 'All flats', 95, 'M', 187.50),
-    line(windsor, 5, '0560E', 'Communal decoration and flooring', 'Communal', 1, 'ITEM', 21430.00),
-    line(windsor, 6, '0010P', 'Preliminaries and welfare', 'General', 1, 'ITEM', 14850.97, 'val-windsor-1'),
+    line(ash, 1, '0105A', 'Strip out and make good', 'All flats', 1, 'ITEM', 38500.00, 'val-ash-1'),
+    line(ash, 2, '0210B', 'New windows and doors, double glazed', 'External', 220, 'M2', 112.35, 'val-ash-2'),
+    line(ash, 3, '0340C', 'Replaster walls and ceilings', 'All flats', 1, 'ITEM', 42000.00),
+    line(ash, 4, '0455D', 'New kitchens, supply and fit', 'All flats', 95, 'M', 187.50),
+    line(ash, 5, '0560E', 'Communal decoration and flooring', 'Communal', 1, 'ITEM', 21430.00),
+    line(ash, 6, '0010P', 'Preliminaries and welfare', 'General', 1, 'ITEM', 14850.97, 'val-ash-1'),
   ]) await db.putScope(s)
-  await db.putValuation({ id: 'val-windsor-1', jobId: windsor, number: 1, status: 'Issued', createdAt: at(100), issuedAt: at(95), review: { sentAt: at(95), rounds: 1, agreedAt: at(90) },
+  await db.putValuation({ id: 'val-ash-1', jobId: ash, number: 1, status: 'Issued', createdAt: at(100), issuedAt: at(95), review: { sentAt: at(95), rounds: 1, agreedAt: at(90) },
     invoiceNumber: 'EB-0041', invoiceDate: at(90), invoiceVatRate: 20, paidAt: at(60), paidAmount: 64021.16 })
-  await db.putValuation({ id: 'val-windsor-2', jobId: windsor, number: 2, status: 'Open', createdAt: at(40), issuedAt: null })
-  for (const d of [day(windsor, ago(0), 'Windows going in to flats 6 to 8.', 6, 'Dry'), day(windsor, ago(1), 'Plasterers started flat 4.', 5, 'Dry'), todo(windsor, 'todo-windsor-1', addDays(today, 1), 'Chase the council for the PO')]) await db.putDiary(d)
+  await db.putValuation({ id: 'val-ash-2', jobId: ash, number: 2, status: 'Open', createdAt: at(40), issuedAt: null })
+  for (const d of [day(ash, ago(0), 'Windows going in to flats 6 to 8.', 6, 'Dry'), day(ash, ago(1), 'Plasterers started flat 4.', 5, 'Dry'), todo(ash, 'todo-ash-1', addDays(today, 1), 'Chase the council for the PO')]) await db.putDiary(d)
 
-  // Preselly Road: £42,628.73, not started
-  await db.putJob(job({ id: preselly, name: 'Preselly Road', address: '18 Preselly Road', contractRef: 'PR/2026/14', poNumber: 'PO-48377', contractValue: 42628.73, createdAt: now - 3 * DAY }))
+  // Harbour View: £42,628.73, not started
+  await db.putJob(job({ id: harbour, name: 'Harbour View', address: '18 Harbour View', contractRef: 'JOB-0005', poNumber: 'PO-2002', contractValue: 42628.73, createdAt: now - 3 * DAY }))
   for (const s of [
-    line(preselly, 1, '0120A', 'Strip roof coverings and battens', 'Roof', 96, 'M2', 54.20),
-    line(preselly, 2, '0125B', 'New roof tiles and membrane', 'Roof', 96, 'M2', 187.65),
-    line(preselly, 3, '0310C', 'Replace rainwater goods', 'External', 48, 'M', 61.75),
-    line(preselly, 4, '0720D', 'Rear extension: groundworks and slab', 'Rear', 1, 'ITEM', 14960.03),
+    line(harbour, 1, '0120A', 'Strip roof coverings and battens', 'Roof', 96, 'M2', 54.20),
+    line(harbour, 2, '0125B', 'New roof tiles and membrane', 'Roof', 96, 'M2', 187.65),
+    line(harbour, 3, '0310C', 'Replace rainwater goods', 'External', 48, 'M', 61.75),
+    line(harbour, 4, '0720D', 'Rear extension: groundworks and slab', 'Rear', 1, 'ITEM', 14960.03),
   ]) await db.putScope(s)
-  await db.putDiary(event(preselly, 'event-preselly-1', addDays(today, 12), 'Start on site'))
+  await db.putDiary(event(harbour, 'event-harbour-1', addDays(today, 12), 'Start on site'))
 
-  await db.putSettings({ ...blankSettings(), name: 'Example Builders Ltd', address: '1 Yard Road, Haverfordwest', email: 'office@example.com', phone: '01437 000000', vatNumber: 'GB000000000',
+  await db.putSettings({ ...blankSettings(), name: 'Example Builders Ltd', address: '1 Yard Road, Eastfield', email: 'office@example.com', phone: '01632 960000', vatNumber: 'GB000000000',
     bankName: 'Example Bank', accountName: 'Example Builders Ltd', sortCode: '00-00-00', accountNumber: '00000000', nextInvoiceNumber: 42, updatedAt: now })
   await meta.set('company', { id: 'c1', name: 'Example Builders Ltd', user: 'u1', role: role === 'operative' ? 'operative' : 'owner' })
 }

@@ -6,8 +6,8 @@ import { db, meta, wipeLocal } from '../src/lib/db'
 import type { DiaryEntry, Job } from '../src/lib/types'
 
 const click = (el: Element) => fireEvent.click(el)
-const job = (o: Partial<Job> = {}): Job => ({ id: 'ja', name: 'Windsor Road', client: 'Example Council', address: '4 Windsor Road', contractRef: '', poNumber: '', contractValue: 12500, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1, ...o }) as Job
-const todo = (o: Partial<DiaryEntry> = {}) => ({ id: 't1', jobId: 'ja', date: '2020-01-02', type: 'todo', note: 'Meet Dave about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1, ...o }) as DiaryEntry
+const job = (o: Partial<Job> = {}): Job => ({ id: 'ja', name: 'Ash Grove Road', client: 'Example Council', address: '4 Ash Grove Road', contractRef: '', poNumber: '', contractValue: 12500, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1, ...o }) as Job
+const todo = (o: Partial<DiaryEntry> = {}) => ({ id: 't1', jobId: 'ja', date: '2020-01-02', type: 'todo', note: 'Meet Sam about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1, ...o }) as DiaryEntry
 const wide = (on: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width') ? !on : false, media: q, addEventListener() {}, removeEventListener() {} }))
 const tabs = () => screen.queryByRole('navigation', { name: 'Mastor' })
 const tab = (name: string) => within(tabs()!).getByRole('button', { name })
@@ -26,19 +26,19 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     await db.putJob(job())
     await db.putDiary(todo())
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(current()).toEqual(['Jobs'])
     expect(['Site', 'Jobs', 'Plan'].map(n => tab(n).textContent)).toEqual(['Site', 'Jobs', 'Plan'])
     expect(week()).toBeNull()
 
     click(tab('Plan'))
     const w = await screen.findByRole('region', { name: 'The week across all jobs' })
-    expect(within(w).getByText('Meet Dave about the bathroom')).toBeTruthy()   // late, from 2020
+    expect(within(w).getByText('Meet Sam about the bathroom')).toBeTruthy()   // late, from 2020
     expect(current()).toEqual(['Plan'])
-    expect(screen.queryByRole('button', { name: /^Windsor Road/ })).toBeNull()   // the list isn't on Plan
+    expect(screen.queryByRole('button', { name: /^Ash Grove Road/ })).toBeNull()   // the list isn't on Plan
 
     click(tab('Jobs'))
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(week()).toBeNull()
   })
 
@@ -46,7 +46,7 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     wide(false)
     await db.putJob(job())
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     click(tab('Plan'))
     expect(await screen.findByText(/Nothing planned this week/)).toBeTruthy()
   })
@@ -55,16 +55,16 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     wide(false)
     await db.putJob(job())
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     click(tab('Site'))   // never opened a job: still the list
     expect(current()).toEqual(['Jobs'])
     expect(screen.queryByRole('button', { name: 'Tap to talk' })).toBeNull()
 
     // open the job, come back to the list: Site remembers it
-    click(screen.getByRole('button', { name: /^Windsor Road/ }))
+    click(screen.getByRole('button', { name: /^Ash Grove Road/ }))
     await waitFor(() => expect(dock()).toBeTruthy())
     click(screen.getByRole('button', { name: 'Jobs' }))
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     click(tab('Site'))
     expect(await screen.findByRole('button', { name: 'Tap to talk' })).toBeTruthy()
     expect(current()).toEqual(['Site'])
@@ -77,7 +77,7 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     click(tab('Site'))
     await screen.findByRole('button', { name: 'Tap to talk' })
     click(screen.getByRole('button', { name: /Change/ }))
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(current()).toEqual(['Jobs'])
   })
 
@@ -111,7 +111,7 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     localStorage.setItem('mastor.place', JSON.stringify({ job: 'ja', tabs: { ja: 'scope' } }))
     render(<App />)
     await screen.findByRole('button', { name: 'Tap to talk' })
-    click(screen.getByRole('button', { name: /^Windsor Road/ }))
+    click(screen.getByRole('button', { name: /^Ash Grove Road/ }))
     await waitFor(() => expect(dock()).toBeTruthy())
     expect(within(dock()!).getByRole('button', { name: 'Job' }).getAttribute('aria-current')).toBe('page')
     expect(tabs()).toBeNull()
@@ -120,7 +120,7 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     cleanup(); history.replaceState(null, '', '/'); render(<App />)
     await screen.findByRole('button', { name: 'Tap to talk' })
     click(screen.getByRole('button', { name: 'Change' }))
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(current()).toEqual(['Jobs'])
   })
 
@@ -128,7 +128,7 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     wide(false)
     await db.putJob(job())
     render(<App />)
-    click(await screen.findByRole('button', { name: /^Windsor Road/ }))
+    click(await screen.findByRole('button', { name: /^Ash Grove Road/ }))
     await waitFor(() => expect(dock()).toBeTruthy())
     expect(within(dock()!).getByRole('button', { name: 'Job' }).getAttribute('aria-current')).toBe('page')
     expect(tabs()).toBeNull()
@@ -139,9 +139,9 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     await db.putJob(job())
     await db.putDiary(todo())
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(tabs()).toBeNull()
-    expect(within(week()!).getByText('Meet Dave about the bathroom')).toBeTruthy()
+    expect(within(week()!).getByText('Meet Sam about the bathroom')).toBeTruthy()
   })
 
   it('an operative gets the same three tabs, and no £ on Plan', async () => {
@@ -150,10 +150,10 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     await db.putJob(job())
     await db.putDiary(todo())
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(within(tabs()!).getAllByRole('button').map(b => b.textContent)).toEqual(['Site', 'Jobs', 'Plan'])
     click(tab('Plan'))
-    await screen.findByText('Meet Dave about the bathroom')
+    await screen.findByText('Meet Sam about the bathroom')
     expect(document.body.textContent).not.toContain('£')
   })
   it('a Mastor row on Plan has its (i): the plain-English why and the next step', async () => {
@@ -162,7 +162,7 @@ describe('phone tabs: Site · Jobs · Plan', () => {
     await db.putScope({ id: 's1', jobId: 'ja', code: 's1', description: 'Line', room: 'Front', qty: 1, unit: 'nr', rate: 1000, valuationId: 'v1', order: 1, createdAt: 1 })
     await db.putValuation({ id: 'v1', jobId: 'ja', number: 1, status: 'Issued', createdAt: 1, issuedAt: new Date(2020, 0, 2).getTime(), review: { sentAt: new Date(2020, 0, 2).getTime(), rounds: 1 } })   // sent long ago, no answer
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     click(tab('Plan'))
     const w = await screen.findByRole('region', { name: 'The week across all jobs' })
     const i = within(w).getByRole('button', { name: /^What “VAL I waiting \d+ days” means$/ })

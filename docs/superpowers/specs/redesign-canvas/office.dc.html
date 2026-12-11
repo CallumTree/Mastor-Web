@@ -29,7 +29,7 @@ a{color:#38BDF8}a:hover{color:#7DD3FC}
 <a href="#" style="color:#94A3B8;text-decoration:none;padding:10px 14px">Variations</a>
 <a href="#" style="color:#94A3B8;text-decoration:none;padding:10px 14px">Rates</a>
 </nav>
-<div style="font-size:14px;color:#94A3B8">Tree &amp; Sons Ltd · Fri 4 Dec</div>
+<div style="font-size:14px;color:#94A3B8">Example Builders Ltd · Fri 4 Dec</div>
 </header>
 
 <h1 style="margin:36px 0 0;font-size:40px;font-weight:600;letter-spacing:-.02em">£224,288 still to claim</h1>
@@ -66,19 +66,19 @@ a{color:#38BDF8}a:hover{color:#7DD3FC}
 <div style="margin-top:18px;display:flex;flex-direction:column">
 
 <a href="#" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) auto;gap:20px;align-items:center;padding:16px 0;border-top:1px solid #172033;color:#F8FAFC;text-decoration:none">
-<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:16px;font-weight:600">32 College Park</span><span style="font-size:13px;color:#94A3B8">Neyland · CAP00290</span></span>
+<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:16px;font-weight:600">14 Bryn Terrace</span><span style="font-size:13px;color:#94A3B8">Northbrook · JOB-0001</span></span>
 <span style="display:flex;flex-direction:column;gap:8px"><span style="height:8px;border-radius:4px;background:#172033"><span style="display:block;width:35%;height:8px;border-radius:4px;background:linear-gradient(90deg,#6366F1,#7DD3FC);box-shadow:0 0 14px 2px rgba(56,189,248,.55)"></span></span><span style="font-size:13px;color:#94A3B8;font-family:'JetBrains Mono',monospace">£14,113 of £40,160 · 35%</span></span>
 <span style="font-size:13px;color:#F59E0B">BoQ over PO</span>
 </a>
 
 <a href="#" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) auto;gap:20px;align-items:center;padding:16px 0;border-top:1px solid #172033;color:#F8FAFC;text-decoration:none">
-<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:16px;font-weight:600">Windsor Road</span><span style="font-size:13px;color:#94A3B8">Pembroke · 255 items</span></span>
+<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:16px;font-weight:600">Ash Grove Road</span><span style="font-size:13px;color:#94A3B8">Northbrook · 255 items</span></span>
 <span style="display:flex;flex-direction:column;gap:8px"><span style="height:8px;border-radius:4px;background:#172033"><span style="display:block;width:2.3%;height:8px;border-radius:4px;background:#7DD3FC;box-shadow:0 0 14px 2px rgba(56,189,248,.55)"></span></span><span style="font-size:13px;color:#94A3B8;font-family:'JetBrains Mono',monospace">£3,698 of £159,310 · 2%</span></span>
 <span style="font-size:13px;color:#F59E0B">No PO</span>
 </a>
 
 <a href="#" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) auto;gap:20px;align-items:center;padding:16px 0;border-top:1px solid #172033;color:#F8FAFC;text-decoration:none">
-<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:16px;font-weight:600">Preselly Road</span><span style="font-size:13px;color:#94A3B8">Haverfordwest</span></span>
+<span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:16px;font-weight:600">Harbour View</span><span style="font-size:13px;color:#94A3B8">Eastfield</span></span>
 <span style="display:flex;flex-direction:column;gap:8px"><span style="height:8px;border-radius:4px;background:#172033"></span><span style="font-size:13px;color:#94A3B8;font-family:'JetBrains Mono',monospace">£0 of £42,629 · not started</span></span>
 <span style="font-size:13px;color:#94A3B8">On track</span>
 </a>
@@ -111,10 +111,10 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { open: null }; }
 renderVals() {
 const list = [
-{ id: 'po', job: 'Windsor Road', label: 'No PO', info: 'No order number from the council yet. They won’t pay an invoice without it, so add it before the next claim.' },
-{ id: 'val', job: 'Windsor Road', label: 'Valuation late', info: 'Nothing claimed since 3 Oct. This month’s claim goes in by Mon 7 Dec.' },
-{ id: 'boq', job: '32 College Park', label: 'BoQ over PO', info: 'The priced work list (BoQ) comes to £43,715 with uplifts, but the council’s order (PO) is £40,160 — £3,555 short. Ask them to raise the order, or accept the gap.' },
-{ id: 'dave', job: 'Windsor Road · No. 13', label: 'Meet Dave — bathroom', info: 'Bathroom design meeting. It was due Thu 5 Nov at 10:30.' }
+{ id: 'po', job: 'Ash Grove Road', label: 'No PO', info: 'No order number from the council yet. They won’t pay an invoice without it, so add it before the next claim.' },
+{ id: 'val', job: 'Ash Grove Road', label: 'Valuation late', info: 'Nothing claimed since 3 Oct. This month’s claim goes in by Mon 7 Dec.' },
+{ id: 'boq', job: '14 Bryn Terrace', label: 'BoQ over PO', info: 'The priced work list (BoQ) comes to £43,715 with uplifts, but the council’s order (PO) is £40,160 — £3,555 short. Ask them to raise the order, or accept the gap.' },
+{ id: 'sam', job: 'Ash Grove Road · No. 13', label: 'Meet Sam — bathroom', info: 'Bathroom design meeting. It was due Thu 5 Nov at 10:30.' }
 ];
 return { alerts: list.map(a => ({ ...a, open: this.state.open === a.id, toggle: () => this.setState({ open: this.state.open === a.id ? null : a.id }) })) };
 }

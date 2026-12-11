@@ -1,6 +1,6 @@
 /**
  * End-to-end user journeys, driven through the real screens.
- * The AI is replaced by a stand-in that returns the real CR00290 lines (58 items, £34,613.81).
+ * The AI is replaced by a stand-in that returns the real JOB-0001 lines (58 items, £34,613.81).
  */
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
@@ -33,7 +33,7 @@ describe('Park Road, end to end', () => {
     type('Job name *', '32 Park Road')
     type('Client', 'Example Council')
     type(/^Client’s invoice address/, 'Finance, Civic Centre, Anytown, AB1 2CD')
-    type(/PO number/i, 'PO26061')
+    type(/PO number/i, 'PO-1001')
     type(/PO value/i, '40159.68')
     type('Uplift 1 (%)', '12.643')
     type('Uplift 2 (%)', '3')
@@ -44,7 +44,7 @@ describe('Park Road, end to end', () => {
     nav('scope')
     click(await screen.findByRole('button', { name: 'Import' })); click(within(document.querySelector('.sheet') as HTMLElement).getByRole('button', { name: /^Scope/ }))
     const input = document.querySelector('input[type=file][accept*=".pdf"]') as HTMLInputElement
-    fireEvent.change(input, { target: { files: [new File(['x'], 'CR00290.csv', { type: 'text/csv' })] } })
+    fireEvent.change(input, { target: { files: [new File(['x'], 'JOB-0001.csv', { type: 'text/csv' })] } })
     await screen.findByText(/check before importing/i)
     expect(screen.getByText('£34,613.81')).toBeTruthy()
     expect(screen.getByText(/matches your contract value once uplifts are applied/i)).toBeTruthy()

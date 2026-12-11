@@ -23,7 +23,7 @@ process.env.GEMINI_API_KEY = 'gk'
 const SB = 'https://susecnvepvwmqhziferf.supabase.co'
 
 // ---------- the fake company: one job, two properties, VAL I issued, VAL II open, a VO, a day on site ----------
-const job: Job = { id: 'j1', name: 'Station Road WHQS', client: 'Example Council', address: 'Station Road, Anytown', contractRef: 'CR21180', poNumber: '', contractValue: 0, uplift1: 10, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1 }
+const job: Job = { id: 'j1', name: 'Station Road WHQS', client: 'Example Council', address: 'Station Road, Anytown', contractRef: 'JOB-0002', poNumber: '', contractValue: 0, uplift1: 10, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1 }
 const other: Job = { ...job, id: 'j2', name: 'Station Court', contractRef: 'MH9', createdAt: 2 }
 const S = (id: string, property: string, qty: number | null, rate: number | null, valuationId: string | null): ScopeItem =>
   ({ id, jobId: 'j1', code: '4360BD', description: `Masonry paint ${id}`, room: 'Walls', qty, unit: 'SM', rate, valuationId, order: 1, property, workstream: 'Paint', createdAt: 1 })
@@ -161,7 +161,7 @@ ok(wr.actionNeeded.length === alerts.length && alerts.every(a => wr.actionNeeded
 // (the open valuation is only a next step in its valuation week, so which alerts there are depends on the date)
 ok(alerts.filter(a => a.kind === 'do').every(a => wr.actionNeeded.some((x: string) => x.startsWith(`NEXT: ${a.text}`))) && wr.actionNeeded.some((x: string) => /^URGENT: No PO — No order number from the client yet\./.test(x)), 'next step and urgent items are labelled as such')
 
-const gj = json(await call('office', 'get_job', { job: 'CR21180' }))
+const gj = json(await call('office', 'get_job', { job: 'JOB-0002' }))
 ok(gj.actionNeeded.length > 0 && gj.actionNeeded.every((x: any) => x.what && x.meaning.length > 20 && x.detail), 'get_job: each action has the short term, what it means in plain words, and the next step')
 ok(gj.id === 'j1' && gj.notesAndDecisions[0].pinned === true && gj.notesAndDecisions.some((x: any) => x.category === 'Commercial'), 'get_job by contract ref: pinned note first, commercial notes for the office')
 ok(gj.documents.some((x: any) => x.name === 'RAMS' && x.id === 'doc1') && gj.documents.some((x: any) => x.kind === 'Purchase order') && gj.counts.siteCaptures === 2, 'documents (with ids, the PO among them) and capture counts')

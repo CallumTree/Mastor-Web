@@ -89,9 +89,16 @@ const emoji = TSX.flatMap(f => read(f).split('\n').map((l, i) => /[\u{1F300}-\u{
 ok(!emoji.length, 'no emoji or decorative symbols', emoji)
 
 // ---- Mastor is its own business: no contractor, client or council is named in the product, its docs or its tests (PRODUCT.md)
-const TIES = new RegExp(['tree ?(&|and|&amp;) ?sons', 'treeandsons', 'pembroke', '\\bPCC\\b(?! POST)'].join('|'), 'i')
+const TIES = new RegExp([
+  'tree ?(&|and|&amp;) ?sons', 'treeandsons', 'pembroke', 'pembs', '\\bPCC\\b(?! POST)',
+  // real jobs, places and a named client contact (the pattern list lives only in this file, which is never scanned)
+  'college park', 'windsor road', 'preselly', 'neyland', 'nayland', 'milford', 'haverfordwest', 'tenby', '\\bdave\\b',
+  // real job, contract, order and variation reference numbers
+  'CAP ?00290', 'CR ?00290', 'CR ?21180', 'VO ?11284', 'PO ?26(061|100)', 'PO ?21812', 'PO ?30001', 'PO-?48(213|377)',
+].join('|'), 'i')
 const docs = ['PRODUCT.md', 'DESIGN.md', 'README.md', 'index.html', 'app.html'].filter(f => { try { statSync(f); return true } catch { return false } })
-const tied = [...walk('src'), ...walk('server'), ...walk('tests'), ...walk('.impeccable/surfaces'), ...docs].filter(f => !f.endsWith('guardrails.test.ts') && /\.(tsx?|md|html|tsv|css|json)$/.test(f) && !f.includes('__shots'))
+const GENERATED = ['api/mcp.js', 'api/agent.js']   // bundled output, rebuilt from src and server
+const tied = [...walk('src'), ...walk('server'), ...walk('tests'), ...walk('docs'), ...walk('api'), ...walk('.impeccable/surfaces'), ...docs].filter(f => !f.endsWith('guardrails.test.ts') && !GENERATED.includes(f) && /\.(tsx?|js|md|html|tsv|css|json)$/.test(f) && !f.includes('__shots'))
   .flatMap(f => read(f).split('\n').map((l, i) => TIES.test(l) ? `${f}:${i + 1} ${l.trim().slice(0, 80)}` : '').filter(Boolean))
 ok(!tied.length, 'no other firm, client or council named anywhere: Mastor is its own business', tied)
 

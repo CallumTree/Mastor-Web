@@ -7,8 +7,8 @@ import { AlertList } from '../src/components/AlertRow'
 afterEach(cleanup)
 
 const alerts = [
-  { id: 'a', job: 'Windsor Road', text: 'No PO', info: 'Info about the PO', tone: 'stop' as const },
-  { id: 'b', job: 'Windsor Road', text: 'Valuation late', info: 'Info about the valuation', tone: 'warn' as const },
+  { id: 'a', job: 'Ash Grove Road', text: 'No PO', info: 'Info about the PO', tone: 'stop' as const },
+  { id: 'b', job: 'Ash Grove Road', text: 'Valuation late', info: 'Info about the valuation', tone: 'warn' as const },
   { id: 'c', text: 'Create the invoice', info: 'Info about the invoice', tone: 'do' as const },
 ]
 

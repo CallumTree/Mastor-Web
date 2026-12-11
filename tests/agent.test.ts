@@ -16,7 +16,7 @@ const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? ' 
 process.env.ANTHROPIC_API_KEY = 'ak'
 const SB = 'https://susecnvepvwmqhziferf.supabase.co'
 
-const job: Job = { id: 'j1', name: 'Station Road WHQS', client: 'Example Council', address: 'Station Road', contractRef: 'CR21180', poNumber: 'PO1', contractValue: 0, uplift1: 10, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1 }
+const job: Job = { id: 'j1', name: 'Station Road WHQS', client: 'Example Council', address: 'Station Road', contractRef: 'JOB-0002', poNumber: 'PO1', contractValue: 0, uplift1: 10, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1 }
 const S = (id: string, property: string, valuationId: string | null): ScopeItem =>
   ({ id, jobId: 'j1', code: '4360BD', description: `Masonry paint ${id}`, room: 'Walls', qty: 10, unit: 'SM', rate: 5.62, valuationId, order: 1, property, workstream: 'Paint', createdAt: 1 })
 const scope = [S('s1', '3', 'vb'), S('s3', '4', null), S('s4', '5', null)]

@@ -8,11 +8,11 @@ import { doneMark } from '../src/lib/siteDone'
 
 const click = (el: Element) => fireEvent.click(el)
 const wide = (on: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width') ? !on : false, media: q, addEventListener() {}, removeEventListener() {} }))
-const job = (o: Partial<Job> = {}): Job => ({ id: 'ja', name: 'Windsor Road', client: 'Example Council', address: '4 Windsor Road', contractRef: '', poNumber: 'PO1', contractValue: 10000, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1, ...o }) as Job
+const job = (o: Partial<Job> = {}): Job => ({ id: 'ja', name: 'Ash Grove Road', client: 'Example Council', address: '4 Ash Grove Road', contractRef: '', poNumber: 'PO1', contractValue: 10000, uplift1: 0, uplift2: 0, workType: 'PPR', status: 'Active', photoId: null, createdAt: 1, ...o }) as Job
 const line = (id: string, rate: number, valuationId: string | null) => ({ id, jobId: 'ja', code: id, description: 'Line ' + id, room: 'Front', qty: 1, unit: 'nr', rate, valuationId, order: 1, createdAt: 1 })
 const now = Date.now()
 const tile = (label: string) => screen.getByText(label).closest('.kit-tile') as HTMLElement
-const todo = (o: Partial<DiaryEntry> = {}) => ({ id: 't1', jobId: 'ja', date: '2020-01-02', type: 'todo', note: 'Meet Dave about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1, ...o }) as DiaryEntry
+const todo = (o: Partial<DiaryEntry> = {}) => ({ id: 't1', jobId: 'ja', date: '2020-01-02', type: 'todo', note: 'Meet Sam about the bathroom', labour: null, weather: '', mediaId: null, originalMediaId: null, room: '', voId: null, createdAt: 1, ...o }) as DiaryEntry
 
 beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 }))) })
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 }))); history.replaceState(null, '', '/'); await wipeLocal() })
@@ -32,20 +32,20 @@ describe('office overview', () => {
     await seed()
     await db.putDiary(todo())
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(within(tile('Total job value')).getByText('£10,000.00')).toBeTruthy()    // portfolio().revised
     expect(within(tile('Agreed this year')).getByText('£1,500.00')).toBeTruthy()    // portfolio().certifiedThisYear
     expect(within(tile('Paid this year')).getByText('£1,000.00')).toBeTruthy()      // portfolio().paidThisYear
     expect(within(tile('Owed to you')).getByText('£700.00')).toBeTruthy()           // portfolio().owed: v1 £1,200 with VAT less £1,000 paid, v2 £500
     expect(document.querySelector('.kit-off-hero')!.textContent).toBe('£8,500.00 still to claim')                // portfolio().pipeline
     // the job row: a button with a progress bar of what's claimed
-    const bar = within(screen.getByRole('button', { name: /^Windsor Road/ })).getByRole('progressbar')
+    const bar = within(screen.getByRole('button', { name: /^Ash Grove Road/ })).getByRole('progressbar')
     expect(bar.getAttribute('aria-valuenow')).toBe('15')
     expect(screen.getByText('£1,500.00 of £10,000.00 · 15%')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Old Finished Job/ })).toBeTruthy()
     // Needs you: Mastor's own alerts as (i) rows, to-dos from the week; the jobs list is replaced
     expect(screen.getByRole('heading', { name: /Needs you/ })).toBeTruthy()
-    expect(screen.getByText('Meet Dave about the bathroom')).toBeTruthy()
+    expect(screen.getByText('Meet Sam about the bathroom')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Mastor' })).toBeNull()
     // the chart: one image with its figures in a table
     const chart = screen.getByRole('img', { name: 'Money agreed per month' })
@@ -58,7 +58,7 @@ describe('office overview', () => {
     expect(screen.getByRole('button', { name: 'Set it up by hand' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Money across all jobs' })).toBeTruthy()
     // the job opens
-    click(screen.getByRole('button', { name: /^Windsor Road/ }))
+    click(screen.getByRole('button', { name: /^Ash Grove Road/ }))
     await waitFor(() => expect(screen.queryByText('Total job value')).toBeNull())
   })
 
@@ -69,8 +69,8 @@ describe('office overview', () => {
     await db.putValuation({ id: 'v1', jobId: 'ja', number: 1, status: 'Issued', createdAt: 1, issuedAt: new Date(2020, 0, 2).getTime(), review: { sentAt: new Date(2020, 0, 2).getTime(), rounds: 1 } })   // sent long ago, no answer
     await db.putDiary(todo())
     render(<App />)
-    await screen.findByRole('button', { name: 'Done: Meet Dave about the bathroom' })
-    click(screen.getByRole('button', { name: 'Done: Meet Dave about the bathroom' }))
+    await screen.findByRole('button', { name: 'Done: Meet Sam about the bathroom' })
+    click(screen.getByRole('button', { name: 'Done: Meet Sam about the bathroom' }))
     await waitFor(async () => expect((await db.diary('ja'))[0].doneAt).toBeTruthy())
     const i = await screen.findAllByRole('button', { name: /^What “.+” means$/ })
     click(i[0])
@@ -82,7 +82,7 @@ describe('office overview', () => {
     await seed()
     await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(document.body.textContent).not.toMatch(/£/)
     expect(screen.queryByRole('img', { name: 'Money across all jobs' })).toBeNull()
     expect(screen.queryByRole('img', { name: 'Money agreed per month' })).toBeNull()
@@ -117,7 +117,7 @@ describe('office overview', () => {
     wide(false)
     await seed()
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(screen.queryByText('Total job value')).toBeNull()
     expect(screen.queryByRole('img', { name: 'Money agreed per month' })).toBeNull()
   })
@@ -129,7 +129,7 @@ describe('office overview', () => {
     await db.putScope({ ...line('d1', 20000, 'vd'), jobId: 'jd' })
     await db.putValuation({ id: 'vd', jobId: 'jd', number: 1, status: 'Issued', createdAt: 1, issuedAt: now, review: { sentAt: now, rounds: 1, agreedAt: now } })
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(within(tile('Total job value')).getByText('15% agreed or with the client')).toBeTruthy()
   })
 
@@ -140,7 +140,7 @@ describe('office overview', () => {
     await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
     render(<App />)
     expect(await screen.findByText('3 of 3 lines done · 100%')).toBeTruthy()
-    click(screen.getByRole('button', { name: /^Windsor Road/ }))
+    click(screen.getByRole('button', { name: /^Ash Grove Road/ }))
     const head = await screen.findByTestId('meeting-head')
     expect(within(head).getByRole('img', { name: '100% done' })).toBeTruthy()
     expect(head.textContent).toMatch(/3 of 3/)
@@ -156,11 +156,11 @@ describe('office overview', () => {
       expect(within(needs).getByText(t)).toBeTruthy()
       expect(within(needs).getByRole('button', { name: `What “${t}” means` })).toBeTruthy()
     }
-    expect(within(screen.getByRole('button', { name: /^Windsor Road/ })).getByText(/need(s)? you$/)).toBeTruthy()   // the row says how many, not the jargon
+    expect(within(screen.getByRole('button', { name: /^Ash Grove Road/ })).getByText(/need(s)? you$/)).toBeTruthy()   // the row says how many, not the jargon
     cleanup()
     await meta.set('company', { id: 'c', name: 'Example Builders', user: 'u', role: 'operative' })
     render(<App />)
-    await screen.findByRole('button', { name: /^Windsor Road/ })
+    await screen.findByRole('button', { name: /^Ash Grove Road/ })
     expect(screen.queryByText('No PO')).toBeNull()
     expect(screen.queryByText('1 VO unpriced')).toBeNull()
   })

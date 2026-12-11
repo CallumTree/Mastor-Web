@@ -2,7 +2,7 @@ import { parseBoqTsv } from '../src/lib/boq'
 let pass = 0, fail = 0
 const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m) }
 const sample = [
-  'REF\tCR00290',
+  'REF\tJOB-0001',
   '4310AB\tKitchen\tRenew base unit 600mm\t2\tnr\t145.20\t',
   '4311\tKitchen\tRenew worktop\t3.5\tm\t£1,020.00\t',
   '\tBathroom\tMake good plaster\t\tm2\t\ttotal only: 240.00',
@@ -10,7 +10,7 @@ const sample = [
   '6100\t\tSkim ceiling\t12\tm2\t9.80\t',
 ].join('\n')
 const r = parseBoqTsv(sample)
-ok(r.ref === 'CR00290', 'reads the works order reference')
+ok(r.ref === 'JOB-0001', 'reads the works order reference')
 ok(r.lines.length === 4, `keeps 4 items, drops the subtotal (got ${r.lines.length})`)
 ok(r.lines[0].qty === 2 && r.lines[0].rate === 145.2, 'numbers read exactly')
 ok(r.lines[1].rate === 1020, 'strips £ and commas')

@@ -9,7 +9,7 @@ import { mkdirSync } from 'node:fs'
 const BASE = process.env.BASE ?? 'http://localhost:5199'
 const CHROME = process.env.CHROME ?? '/usr/bin/google-chrome'
 const OUT = 'docs/superpowers/reviews/shots'
-const COLLEGE = 'job-college-park'
+const BRYN = 'job-bryn-terrace'
 mkdirSync(OUT, { recursive: true })
 
 const PHONE = { width: 390, height: 844 }, LAPTOP = { width: 1280, height: 900 }
@@ -36,7 +36,7 @@ async function shot(name, size, query, steps = async () => {}, full = false) {
   await ctx.close()
   console.log('shot', name)
 }
-const job = (tab, role) => `?job=${COLLEGE}${tab ? `&tab=${tab}` : ''}${role ? `&role=${role}` : ''}`
+const job = (tab, role) => `?job=${BRYN}${tab ? `&tab=${tab}` : ''}${role ? `&role=${role}` : ''}`
 const tap = (name, exact = true) => async p => { await p.getByRole('button', { name, exact }).first().click() }
 
 // phone 390x844, owner

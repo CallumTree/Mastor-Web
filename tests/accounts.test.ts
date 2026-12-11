@@ -3,7 +3,7 @@ import type { Job, ScopeItem, Valuation } from '../src/lib/types'
 let pass = 0, fail = 0
 const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m) }
 
-const job = { id: 'j', name: '32 Park Road', client: 'Example Council', contractRef: 'CR00290', poNumber: 'PO26061', uplift1: 10, uplift2: 0, paymentTermsDays: 30 } as Job
+const job = { id: 'j', name: '32 Park Road', client: 'Example Council', contractRef: 'JOB-0001', poNumber: 'PO-1001', uplift1: 10, uplift2: 0, paymentTermsDays: 30 } as Job
 const val = (id: string, n: number, inv: string | null, date: number | null): Valuation => ({ id, jobId: 'j', number: n, status: 'Issued', createdAt: 1, issuedAt: date, invoiceNumber: inv, invoiceDate: date, invoiceVatRate: 20 })
 const scope = [{ id: 's', jobId: 'j', code: 'A', description: '', room: '', qty: 10, unit: 'NO', rate: 100, valuationId: 'v1', order: 1, createdAt: 1 }] as ScopeItem[]
 const vals = [val('v1', 1, 'TS-0042', Date.UTC(2026, 8, 15)), val('v2', 2, null, null)]
@@ -20,7 +20,7 @@ const col = (n: string) => xr[head.indexOf(n)]
 ok(col('*ContactName') === 'Example Council' && col('*InvoiceNumber') === 'TS-0042', 'contact and invoice number')
 ok(col('*InvoiceDate') === '15/09/2026' && col('*DueDate') === '15/10/2026', 'UK dates; due 30 days from the invoice date')
 ok(col('*UnitAmount') === '1100.00' && col('*Quantity') === '1' && col('*AccountCode') === '200' && col('*TaxType') === '20% (VAT on Income)', 'net, account code, VAT type')
-ok(col('Reference') === 'PO26061' && x[1].includes('Interim valuation VAL I — 32 Park Road — CR00290 — PO PO26061'), 'PO as reference; description names the valuation, job and PO')
+ok(col('Reference') === 'PO-1001' && x[1].includes('Interim valuation VAL I — 32 Park Road — JOB-0001 — PO PO-1001'), 'PO as reference; description names the valuation, job and PO')
 
 const q = accountsCsv(rows, 'quickbooks').split('\r\n')
 ok(q[0] === 'InvoiceNo,Customer,InvoiceDate,DueDate,Terms,Location,Memo,Item(Product/Service),ItemDescription,ItemQuantity,ItemRate,ItemAmount,ItemTaxCode,ItemTaxAmount,Currency', 'QuickBooks header row')

@@ -76,7 +76,7 @@ export interface ScopeItem {
   rateBook?: string          // which rate book the rate came from, when looked up
   orderId?: string           // small works orders: the order this line belongs to
   evidence?: string[]         // diary captures (photos, video, voice) that showed it done
-  contract?: string          // the client's contract / works order ref for this line (packs with several), e.g. CR21180
+  contract?: string          // the client's contract / works order ref for this line (packs with several), e.g. JOB-0002
   /** last changed by Claude through the connector (time) — shown as “by Claude” until a person saves it */
   byClaude?: number | null
   createdAt: number

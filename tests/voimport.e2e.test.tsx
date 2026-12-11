@@ -8,7 +8,7 @@ const click = (el: Element) => fireEvent.click(el)
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const nav = (name: string) => click(screen.getAllByRole('button').find(b => b.closest('nav') && b.textContent?.toLowerCase().includes(name))!)
 const closed = () => waitFor(() => expect(document.querySelector('.sheet')).toBeNull())
-const SCAN_REPLY = JSON.stringify({ ref: '11284', date: '2026-01-22', issued_by: '', address: '57 Mill Drive, Anytown', po_number: 'H/PO21812', description: 'Chimney demolish and make good; scaffold',
+const SCAN_REPLY = JSON.stringify({ ref: '11284', date: '2026-01-22', issued_by: '', address: '57 Mill Drive, Anytown', po_number: 'H/PO-1003', description: 'Chimney demolish and make good; scaffold',
   lines: [{ code: '120021', description: 'Chimney: demolish and make good', qty: 1, unit: 'IT', rate: null, cost: 540.02, unclear: '' }, { code: 'SCA003', description: 'Scaffolding', qty: 1, unit: 'IT', rate: null, cost: 250, unclear: '' }] })
 beforeAll(() => { vi.stubGlobal('fetch', vi.fn(async (u: string) => String(u).includes('parse-vo') ? new Response(JSON.stringify({ text: SCAN_REPLY }), { status: 200 }) : new Response('{}', { status: 404 }))) })
 
@@ -29,7 +29,7 @@ async function importFile(file: File) {
 describe('council VO instructions', () => {
   it('Excel VO (like 51 Example Place VO 5): read free, new instructed VO with the council ref', async () => {
     render(<App />); await screen.findByRole('img', { name: 'MASTOR' })
-    await newJob('51 Example Place', 'PO30001')
+    await newJob('51 Example Place', 'PO-1004')
     const rows = [['51 Example Place - VO 5'], ['Officer:', 'Sam Officer'], ['Date:', '23/02/2025'], ['Framework: ', 'Minor Works Framwork LOT 4'], ['ADDRESS: ', '51 Example Place'], ['Description: ', 'VO 5 - Scaffolding'], [],
       ['CODE', 'DESCRIPTION', 'UNIT', 'RATE', 'QUANTITY', 'COST'], [null, '51 Example Place'], ['SCA003', 'Scaffolding to all elevations', 'IT', 250, 6, 1500], [], [null, null, 'Total NETT:', null, null, 1500],
       [null, null, 'BCIS ', 0.1468, 220.2, 1720.2], [null, 'Framework (Example Builders)', null, 0.35, 602.07, 2322.27]]
@@ -49,14 +49,14 @@ describe('council VO instructions', () => {
   it('handwritten site instruction 11284: matches PO, attaches line 1 to the VO already raised, adds line 2', async () => {
     render(<App />)
     await screen.findByLabelText(/new job: choose the client’s files/i)   // the jobs screen
-    await newJob('57 Mill Drive', 'PO21812')
+    await newJob('57 Mill Drive', 'PO-1003')
     nav('scope')
     click(await screen.findByRole('button', { name: /^add vo$/i }))
     type(/extra work/i, 'Chimney stack unsafe — demolish and make good'); type('Where', 'Roof')
     click(screen.getAllByRole('button', { name: /^log variation$/i }).at(-1)!); await closed()
-    await importFile(new File([new Uint8Array([255, 216, 255])], 'VO11284.jpg', { type: 'image/jpeg' }))
+    await importFile(new File([new Uint8Array([255, 216, 255])], 'VO-1001.jpg', { type: 'image/jpeg' }))
     expect(screen.getByDisplayValue('11284')).toBeTruthy()
-    expect(screen.getByText(/varies order H\/PO21812 — this job/i)).toBeTruthy()
+    expect(screen.getByText(/varies order H\/PO-1003 — this job/i)).toBeTruthy()
     expect((screen.getByLabelText('Line 1 goes to') as HTMLSelectElement).selectedOptions[0].textContent).toMatch(/VO I .*likely match/)
     expect((screen.getByLabelText('Line 2 goes to') as HTMLSelectElement).value).toBe('new')
     click(screen.getByRole('button', { name: 'Add 2 VOs' })); await closed()
