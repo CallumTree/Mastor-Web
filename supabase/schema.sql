@@ -501,8 +501,10 @@ grant execute on function public.ai_month() to authenticated;
 --  - A hard daily count per kind (plan_limits.daily_reads) on top of the money cap.
 --  - Only the server key writes the ledger: ai_spend and ai_settle are no longer callable with a
 --    user's sign-in. One company per person: create_company refuses a second.
--- Run this before the app update that settles holds (Piece 1.3): until then reads are reserved at
--- their ceiling and stay there.
+--  - Founder codes are at least 10 characters from an unambiguous alphabet (A–Z, 2–9, no 0/O/1/I; the
+--    admin page makes them), so they can't be guessed even though wrong and used codes answer differently.
+-- Run this together with the app update that settles holds (Piece 1.3), not before: the current app writes
+-- costs with the user's sign-in, which v9 refuses.
 -- =====================================================================
 alter table public.plan_limits add column if not exists daily_reads int not null default 40;  -- most reads of one kind in a day
 insert into public.plan_limits (plan, monthly_credits, first_month_credits, daily_credits, daily_questions, monthly_reads, first_month_reads, economy_credits, kinds)
@@ -616,6 +618,8 @@ create table if not exists public.founder_codes (
 );
 alter table public.founder_codes enable row level security;   -- no policies: only the functions and the server key
 revoke all on table public.founder_codes from anon, authenticated;
+alter table public.founder_codes drop constraint if exists founder_codes_length;
+alter table public.founder_codes add constraint founder_codes_length check (char_length(code) >= 10);
 
 -- Enter a founder code: a firm on 'none' moves to the pilot. Codes are single-use and case-insensitive.
 create or replace function public.redeem_founder_code(p_code text) returns text
@@ -632,6 +636,46 @@ begin
   return 'pilot';
 end $$;
 
+-- Costs with no hold (Clerk questions, the setup check), written by the server key for a named firm.
+-- Same limits as ai_spend; with a ref it counts once however often it's written.
+create or replace function public.ai_record(p_company uuid, p_kind text, p_model text, p_credits numeric, p_ref text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_credits is null or p_credits < 0 or p_credits > 10000 then raise exception 'ai_spend_invalid' using errcode = 'P0001'; end if;
+  insert into public.ai_ledger (company_id, kind, model, credits, ref)
+    values (p_company, left(coalesce(p_kind, 'other'), 20), left(coalesce(p_model, ''), 60), round(p_credits, 3), nullif(left(coalesce(p_ref, ''), 120), ''))
+    on conflict (company_id, ref) do nothing;
+end $$;
+
+-- This month for the firm. used includes reads in progress (holds); held says how much of it that is.
+-- site_reads / site_credits count settled reads only, so the per-read average isn't skewed by holds.
+create or replace function public.ai_month() returns jsonb
+language plpgsql security definer stable set search_path = public as $$
+declare
+  c uuid := public.ai_company();
+  today date := (now() at time zone 'Europe/London')::date;
+  month_day date := date_trunc('month', today::timestamp)::date;
+  month_start timestamptz := (month_day::timestamp) at time zone 'Europe/London';
+  co public.companies; p public.plan_limits; first boolean;
+begin
+  select * into co from public.companies where id = c;
+  select * into p from public.plan_limits where plan = co.plan;
+  first := co.created_at > now() - interval '1 month';
+  return jsonb_build_object(
+    'plan', co.plan,
+    'allowance', case when first then p.first_month_credits else p.monthly_credits end,
+    'reads_allowed', case when first then p.first_month_reads else p.monthly_reads end,
+    'economy', p.economy_credits,
+    'used', (select coalesce(sum(credits), 0) from public.ai_ledger where company_id = c and at >= month_start and kind not in ('ask', 'check')),
+    'held', (select coalesce(sum(credits), 0) from public.ai_ledger where company_id = c and at >= month_start and held),
+    'reads', (select coalesce(sum(count), 0) from public.ai_usage where company_id = c and day >= month_day and kind not in ('ask', 'check', 'collect')),
+    'site_reads', (select count(*) from public.ai_ledger where company_id = c and at >= month_start and kind = 'site' and not held and ref is not null),
+    'site_credits', (select coalesce(sum(credits), 0) from public.ai_ledger where company_id = c and at >= month_start and kind = 'site' and not held),
+    'questions_today', (select coalesce(sum(count), 0) from public.ai_usage where company_id = c and day = today and kind in ('ask', 'check')),
+    'questions_allowed', p.daily_questions
+  );
+end $$;
+
 -- use_ai() (older app copies) stays as v8 defined it: it runs ai_check, so it gets plan none, the daily
 -- count and a hold too. Nothing settles that hold, so those reads count at their ceiling.
 
@@ -641,6 +685,8 @@ revoke all on function public.ai_spend(text, text, numeric, text) from public, a
 grant execute on function public.ai_spend(text, text, numeric, text) to service_role;
 revoke all on function public.ai_settle(bigint, text, numeric, text) from public, anon, authenticated;
 grant execute on function public.ai_settle(bigint, text, numeric, text) to service_role;
+revoke all on function public.ai_record(uuid, text, text, numeric, text) from public, anon, authenticated;
+grant execute on function public.ai_record(uuid, text, text, numeric, text) to service_role;
 revoke all on function public.redeem_founder_code(text) from public, anon;
 grant execute on function public.redeem_founder_code(text) to authenticated;
 revoke all on function public.create_company(text) from public, anon;
