@@ -72,6 +72,32 @@ describe('error reporting', () => {
     expect(posted.map(p => p.body.message).sort()).toEqual(['rejected one', 'uncaught one'])
   })
 
+  it('never sends more than 20 a minute, whatever the text; cross-origin "Script error." is ignored', async () => {
+    const { reportError, installErrorReporting } = await import('../src/lib/report')
+    installErrorReporting()
+    for (let i = 0; i < 25; i++) await reportError(new Error(`distinct ${i}`), 'test')
+    expect(posted).toHaveLength(20)
+    const before = posted.length
+    window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }))
+    await tick()
+    expect(posted).toHaveLength(before)
+  })
+
+  it('redacts emails and tokens before storing, and keeps Safari frames and half-emoji safe', async () => {
+    const { reportError, recentErrors } = await import('../src/lib/report')
+    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl'
+    const e = new Error(`failed for name@example.co.uk with ${jwt}`)
+    e.stack = 'render@https://mastor.example/assets/index-abc123.js:1:2\nBearer abc.def'
+    await reportError(e, 'test')
+    const m = recentErrors()[0]
+    expect(m.message).toBe('failed for [email] with [token]')
+    expect(m.stack).toContain('render@https://mastor.example/assets/index-abc123.js:1:2')
+    expect(m.stack).toContain('Bearer [token]')
+    expect(posted[0].body.message).toBe(m.message)
+    await reportError(new Error('a'.repeat(499) + '\u{1F600}'), 'test')   // the cut falls inside the emoji
+    expect(() => encodeURIComponent(recentErrors()[1].message)).not.toThrow()
+  })
+
   it('keeps only the last 5 errors in memory', async () => {
     const { reportError, recentErrors } = await import('../src/lib/report')
     for (let i = 1; i <= 7; i++) await reportError(new Error(`e${i}`), 'test')
@@ -92,6 +118,18 @@ describe('Help: support', () => {
     const body = decodeURIComponent(a.href.split('body=')[1])
     expect(body).toMatch(/first thing broke/); expect(body).toMatch(/second thing broke/)
     expect(body).toMatch(/abc1234/); expect(body).toMatch(/waiting/i); expect(body).toMatch(/Last sync/i)
+  })
+
+  it('the Report a problem link fits 1800 characters: oldest errors drop first, and half an emoji cannot throw', async () => {
+    vi.stubEnv('VITE_SUPPORT_EMAIL', 'support@mastor.example')
+    const { reportError } = await import('../src/lib/report')
+    for (let i = 1; i <= 5; i++) await reportError(new Error(`err${i} ` + '\u{1F600}'.repeat(150) + 'é'.repeat(100)), 'test')
+    const { reportLink } = await import('../src/screens/Help')
+    const url = reportLink()
+    expect(url.length).toBeLessThanOrEqual(1800)
+    const body = decodeURIComponent(url.split('body=')[1])
+    expect(body).toMatch(/err5/); expect(body).not.toMatch(/err1 /)
+    expect(body.indexOf('err5')).toBeLessThan(body.indexOf('err4') < 0 ? Infinity : body.indexOf('err4'))
   })
 
   it('with no support address: no support row and no Report a problem link', async () => {

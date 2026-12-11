@@ -1,23 +1,29 @@
 import { Sheet } from '../components/Ui'
-import { RELEASE, recentErrors, syncSummary } from '../lib/report'
+import { RELEASE, recentErrors, syncSummary, wellFormed } from '../lib/report'
 
 /** Mastor's own support inbox, set at build time (VITE_SUPPORT_EMAIL) once the mailbox exists. Empty: the support line isn't shown. */
 export const SUPPORT_EMAIL: string = String(import.meta.env?.VITE_SUPPORT_EMAIL ?? '').trim()
 
-/** A ready-to-send email: what Mastor version, how sync stands, and the last few errors, so there's something to go on. */
-function reportLink(): string {
+/** A ready-to-send email: what Mastor version, how sync stands, and the latest errors, so there's something to go on.
+ *  Newest errors first; the oldest are dropped until the whole link fits what phones' mail apps accept. */
+export function reportLink(): string {
   const { pending, lastSync } = syncSummary()
-  const errs = recentErrors()
-  const body = [
-    'What happened (a line or two):', '', '',
-    '---- details, please leave in ----',
-    `Mastor version: ${RELEASE}`,
-    `Changes waiting to sync: ${pending}`,
-    `Last sync: ${lastSync}`,
-    errs.length ? 'Last errors:' : 'No errors seen this session.',
-    ...errs.map(e => `- ${new Date(e.at).toISOString()} ${e.message}`),
-  ].join('\n').slice(0, 1800)
-  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Mastor: a problem')}&body=${encodeURIComponent(body)}`
+  const errs = recentErrors().slice().reverse()
+  const build = (n: number) => {
+    const body = wellFormed([
+      'What happened (a line or two):', '', '',
+      '---- details, please leave in ----',
+      `Mastor version: ${RELEASE}`,
+      `Changes waiting to sync: ${pending}`,
+      `Last sync: ${lastSync}`,
+      n ? 'Latest errors (newest first):' : 'No errors seen this session.',
+      ...errs.slice(0, n).map(e => wellFormed(`- ${new Date(e.at).toISOString()} ${e.message.slice(0, 200)}`)),
+    ].join('\n'))
+    return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Mastor: a problem')}&body=${encodeURIComponent(body)}`
+  }
+  let n = errs.length, url = build(n)
+  while (n > 0 && url.length > 1800) url = build(--n)
+  return url
 }
 
 const MONTH: [string, string, string][] = [

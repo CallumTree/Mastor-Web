@@ -11,7 +11,16 @@ const MAX_STACK = 4 * 1024
 const PER_MINUTE = 20
 const hits = new Map()   // user id → times (ms) of recent reports, per instance
 
-const clean = (v, max) => String(v ?? '').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]').slice(0, max)
+// Keep personal data and secrets out of the log. (Kept in step with src/lib/report.ts, which does the same before storing.)
+const wellFormed = s => { let o = ''; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c >= 0xd800 && c <= 0xdbff && (s.charCodeAt(i + 1) & 0xfc00) === 0xdc00) { o += s[i] + s[i + 1]; i++ } else o += c >= 0xd800 && c <= 0xdfff ? '\ufffd' : s[i] } return o }
+// a real email: a local part with no / or :, a domain with a TLD and nothing path- or port-like after it. Safari/Firefox frames (fn@https://host/a.js:1:2) are not emails.
+const EMAIL = /[^\s@/:()<>,;'"]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![\w/-]|\.\w|:\d)/g
+const redact = s => s
+  .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[token]')
+  .replace(/\bBearer\s+[\w.~+/=-]+/gi, 'Bearer [token]')
+  .replace(EMAIL, '[email]')
+  .replace(/[A-Za-z0-9_-]{32,}/g, (m, off, all) => /^\.(?:m?js|css|map|png|svg|woff2?)\b/.test(all.slice(off + m.length)) ? m : '[token]')
+const clean = (v, max) => wellFormed(redact(wellFormed(String(v ?? ''))).slice(0, max))
 
 async function whoIs(token) {
   try {

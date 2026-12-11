@@ -42,11 +42,23 @@ ok(line.stack.length <= 4096, 'the stack is cut to 4 KB')
 ok(!/someone@example/.test(logged[0]) && !/@/.test(logged[0]), 'no email in the log')
 ok(Object.keys(line).sort().join() === 'message,release,stack,user,where', 'no other fields')
 
+// Safari/Firefox frames keep their shape; real emails and secrets go
+logged.length = 0
+const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl'
+const safari = ['render@https://mastor.example/assets/index-abc123.js:1:2', 'fn@https://host.example.com/a.js:10:20', 'global code@https://mastor.example/assets/app-Bx3kLp9q.js:5:6'].join('\n')
+r = await call({ ...report, message: `bad: name@example.co.uk token ${jwt} and Bearer abc.def-ghi`, stack: `${safari}\nsecret ${'Zz9_'.repeat(10)} file https://mastor.example/assets/${'a'.repeat(40)}.js` }, 'good')
+const l2 = JSON.parse(logged[0]).clientError
+ok(l2.stack.includes('render@https://mastor.example/assets/index-abc123.js:1:2') && l2.stack.includes('fn@https://host.example.com/a.js:10:20') && l2.stack.includes('global code@https://mastor.example/assets/app-Bx3kLp9q.js:5:6'), 'Safari-style stack frames survive')
+ok(l2.message.includes('[email]') && !l2.message.includes('name@example.co.uk'), 'a real email is still redacted')
+ok(!l2.message.includes('eyJ') && !/Bearer abc/.test(l2.message) && l2.message.includes('Bearer [token]'), 'a JWT and a Bearer token are redacted')
+ok(!l2.stack.includes('Zz9_Zz9_Zz9_') && l2.stack.includes('[token]'), 'a long secret-like run is redacted')
+ok(l2.stack.includes(`assets/${'a'.repeat(40)}.js`), 'a file name in an asset URL is kept')
+
 r = await call('not an object', 'good')
 ok(r.status === 400, 'a body that is not an object: 400')
 
-// 20 a minute per user: 1 already used above
-for (let i = 0; i < 19; i++) r = await call(report, 'good')
+// 20 a minute per user: 2 already used above
+for (let i = 0; i < 18; i++) r = await call(report, 'good')
 ok(r.status === 200, 'the 20th in a minute still goes through')
 r = await call(report, 'good')
 ok(r.status === 429, 'the 21st in a minute: 429')
